@@ -164,7 +164,7 @@ async function getMeta(v) {
   return Object.assign({ id: v.id, date: v.date && v.date !== 'other' ? v.date : '', timeIn: '', timeOut: '', headName: hn, headPos: hp, incharge: '', present: '', purpose: DEFAULT_PURPOSE, recs: '', rating: '' }, m);
 }
 function normRoom(r) {
-  r.ans = r.ans || {}; r.fx = r.fx || {}; r.a = r.a || {}; r.b = r.b || {}; r.issues = r.issues || []; r.hw = r.hw || []; r.wq = r.wq || []; r.air = r.air || []; r.bins = r.bins || {}; r.info = r.info || {};
+  r.ans = r.ans || {}; r.fx = r.fx || {}; r.fu = r.fu || {}; r.a = r.a || {}; r.b = r.b || {}; r.issues = r.issues || []; r.hw = r.hw || []; r.wq = r.wq || []; r.air = r.air || []; r.bins = r.bins || {}; r.info = r.info || {};
   return r;
 }
 
@@ -410,11 +410,17 @@ function autoFindings(r) {
     if (!res || res === 'ok' || res === 'na') return;
     const x = r.fx?.[it.id] || {};
     out.push({ key: it.id, n: i + 1, q: it.q, text: `${it.q}: ${it.opts[a.o][0]}${a.count ? ` (${it.count || 'count'}: ${a.count})` : ''}${a.harm ? '; harm or active release observed' : ''}${a.note ? `. ${a.note}` : ''}`,
-      cls: SEV[res].name, sev: res, law: it.law, reco: x.reco || it.reco, action: x.action || '', follow: x.follow || '', auto: true });
+      cls: SEV[res].name, sev: res, law: it.law, reco: x.reco || it.reco, action: x.action || '', follow: x.follow || '', auto: true, harm: !!a.harm, count: a.count || '', status: (r.fu || {})[it.id]?.s || '' });
   });
-  (r.issues || []).forEach(s => out.push({ ...s, sev: s.sev || ({ Observation: 'O', Minor: 'm', Major: 'M', Critical: 'C' }[s.cls] || 'm'), auto: false }));
+  (r.issues || []).forEach(s => out.push({ ...s, key: 'x' + s.id, q: (s.text || '').slice(0, 60), sev: s.sev || ({ Observation: 'O', Minor: 'm', Major: 'M', Critical: 'C' }[s.cls] || 'm'), auto: false, status: (r.fu || {})['x' + s.id]?.s || '' }));
   return out.sort((a, b) => SEV_ORDER.indexOf(b.sev) - SEV_ORDER.indexOf(a.sev));
 }
+// ------------------------------------------------------------------ due dates and follow-up status
+const addDays = (s, d) => { const [y, m, da] = s.split('-').map(Number); return ymd(new Date(y, m - 1, da + d)); };
+const dueOf = (r, sev) => { const d = SEV[sev]?.due; const base = (r.started || stamp(new Date())).slice(0, 10); return d ? addDays(base, d) : ''; };
+const dueTxtOf = (r, sev) => { const d = SEV[sev]?.due; if (d === 1) return 'Immediately (24 h)'; return d ? fmtDate(dueOf(r, sev)) : 'Next inspection'; };
+const fuOf = (r, key) => (r.fu || {})[key] || {};
+const statusTxt = s => s === 'corrected' ? 'Corrected' : s === 'open' ? 'Still open' : 'Open';
 // ------------------------------------------------------------------ EXIF (DateTimeOriginal + GPS) writer
 function exifSegment(date, fix) {
   const enc = s => { const b = new TextEncoder().encode(s + '\0'); return b; };
@@ -474,6 +480,7 @@ async function render() {
     if (S.view === 'visit') return await renderVisit(v);
     if (S.view === 'room') return await renderRoom(v);
     if (S.view === 'data') return await renderData(v);
+    if (S.view === 'dash') return await renderDash(v);
     return await renderHome(v);
   } catch (e) { console.error(e); v.innerHTML = `<div class="card">Something went wrong: ${esc(e.message)}</div>`; }
 }
@@ -489,8 +496,8 @@ const majorCount = rs => sevCount(rs, 'M') + sevCount(rs, 'C');
 // ---------- home
 async function renderHome(v) {
   clearChrome();
-  header('LIMPYO Walk', 'Baseline inspection · Pollution Control Office', null, `<button class="iconbtn" id="dataBtn">Data</button>`);
-  $('dataBtn').onclick = () => go('data');
+  header('LIMPYO Walk', 'Baseline inspection · Pollution Control Office', null, `<button class="iconbtn" id="dashBtn">Findings</button><button class="iconbtn" id="dataBtn">Data</button>`);
+  $('dataBtn').onclick = () => go('data'); $('dashBtn').onclick = () => go('dash');
   const visits = await allVisits(), rooms = (await all('rooms')).map(normRoom), photos = await all('photos'), metas = await all('meta');
   if (!S.day) { const t = ymd(new Date()); S.day = DAYS.some(d => d[0] === t) ? t : '2027-01-06'; }
   const doneV = visits.filter(x => metas.find(m => m.id === x.id)?.timeOut).length;
@@ -571,6 +578,9 @@ async function renderVisit(v) {
     <h2 class="sec">Inspection report for this area</h2>
     <p class="muted">Detailed report with letterhead, findings by media, inventories, photo documentation with GPS, and blank lines for wet signatures (inspector, in-charge, head, and Campus Director).</p>
     <div class="row"><button class="btn grow" id="rPdf">PDF report</button><button class="btn ghost grow" id="rDocx">Word (DOCX)</button></div>
+    <h2 class="sec">Follow-up report</h2>
+    <p class="muted">After a re-inspection: each finding with its status (corrected or still open) and before-and-after photos.</p>
+    <div class="row"><button class="btn light grow" id="fPdf">Follow-up PDF</button><button class="btn light grow" id="fDocx">Follow-up Word</button></div>
     ${x.id.startsWith('x') ? `<button class="btn light block" style="margin-top:14px" id="delVisit">Delete this area</button>` : ''}`;
   const saveM = async () => put('meta', m);
   const bind = (id, k) => $(id).addEventListener('change', async e => { m[k] = e.target.value; await saveM(); });
@@ -582,7 +592,7 @@ async function renderVisit(v) {
     if (!m.timeIn) { m.timeIn = `${pad(now.getHours())}:${pad(now.getMinutes())}`; if (!m.date) m.date = ymd(now); }
     if (listName) { m.roomTypes = m.roomTypes || {}; m.roomTypes[listName] = type; }
     await saveM();
-    const r = normRoom({ id: 'r' + uid(), visitId: x.id, visitTitle: x.title, visitShort: shortName(x.title), name, listName, type, nRooms: nRooms || '', sec: [], info: {}, baseline: '', sketch: '', status: 'open', photoSeq: 0, created: Date.now(), started: stamp(now) });
+    const r = normRoom({ id: 'r' + uid(), visitId: x.id, visitTitle: x.title, visitShort: shortName(x.title), name, listName, type, nRooms: nRooms || '', by: phoneUser(), sec: [], info: {}, baseline: '', sketch: '', status: 'open', photoSeq: 0, created: Date.now(), started: stamp(now) });
     await put('rooms', r); startGPS(); go('room', { room: r.id, tab: 'check' });
   };
   v.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const n = list[+b.dataset.new]; typeSheet(n, m.roomTypes?.[n], (t, k) => startRoom(n, n, t, k)); });
@@ -599,6 +609,7 @@ async function renderVisit(v) {
   if ($('finish')) $('finish').onclick = async () => { const n = new Date(); m.timeOut = `${pad(n.getHours())}:${pad(n.getMinutes())}`; await saveM(); toast('Inspection finished'); render(); };
   $('rPdf').onclick = () => buildReport(x.id, 'pdf');
   $('rDocx').onclick = () => buildReport(x.id, 'docx');
+  $('fPdf').onclick = () => runBuild(() => followupModel(x.id), 'pdf'); $('fDocx').onclick = () => runBuild(() => followupModel(x.id), 'docx');
   if ($('delVisit')) $('delVisit').onclick = () => confirmSheet('Delete this area and all its rooms and photos?', async () => {
     for (const r of rooms) await deleteRoom(r.id); await del('visits', x.id); await del('meta', x.id); go('home');
   });
@@ -661,12 +672,27 @@ async function tabDetails(v, r) {
     <label class="f">Type of area</label><div class="row"><span class="pill grow" style="justify-content:flex-start">${esc(typeName(r))}</span><button class="btn light" id="chType">Change</button></div>
     ${TYPES[r.type]?.group ? `<label class="f" for="fNr">Number of classrooms in this group</label><input class="t" id="fNr" type="number" min="1" inputmode="numeric" value="${esc(r.nRooms || '')}">` : ''}
     <label class="f" for="fBase">Baseline description: condition of the room today</label>
-    <textarea class="t" id="fBase" placeholder="Floors, drains, soil, plants, storage, nearby water…">${esc(r.baseline)}</textarea>
+    <div class="microw"><textarea class="t" id="fBase" placeholder="Floors, drains, soil, plants, storage, nearby water…">${esc(r.baseline)}</textarea>${MIC}</div>
     <label class="f" for="fSk">Layout notes (bins, storage, drains, photo positions)</label>
-    <textarea class="t" id="fSk" style="min-height:70px">${esc(r.sketch)}</textarea>
+    <div class="microw"><textarea class="t" id="fSk" style="min-height:70px">${esc(r.sketch)}</textarea>${MIC}</div>
     </div>
     <button class="btn block" id="doneRoom">${r.status === 'done' ? 'Reopen this room' : 'Mark this room as done'}</button>
+    <button class="btn ghost block" style="margin-top:10px" id="copyRoom">Copy this room (for a similar lab or office)</button>
     <button class="btn light block" style="margin-top:10px" id="delRoom">Delete this room</button>`;
+  bindMics(v);
+  $('copyRoom').onclick = () => sheet(`<h2 class="sec" style="margin-top:0">Copy “${esc(r.name)}”</h2>
+    <label class="f" for="cpN">Name of the new room</label><input class="t" id="cpN">
+    <label class="chk"><input type="checkbox" id="cpA"> Also copy the checklist answers as a starting point</label>
+    <p class="muted">Type, in-charge, and weather are copied. Photos, logs, and findings are not.</p>
+    <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Cancel</button><button class="btn grow" id="cpOk">Create copy</button></div>`, () => {
+    setTimeout(() => $('cpN').focus(), 100);
+    $('cpOk').onclick = async () => { const n = $('cpN').value.trim(); if (!n) return toast('Enter the name');
+      const now = new Date(), m = await getMeta(await getVisit(r.visitId)); m.roomList = Array.isArray(m.roomList) ? m.roomList : [];
+      if (!m.roomList.includes(n)) m.roomList.push(n); m.roomTypes = m.roomTypes || {}; m.roomTypes[n] = r.type; await put('meta', m);
+      const c = normRoom({ id: 'r' + uid(), visitId: r.visitId, visitTitle: r.visitTitle, visitShort: r.visitShort, name: n, listName: n, type: r.type, nRooms: r.nRooms, by: phoneUser(),
+        sec: [], info: { incharge: r.info.incharge, weather: r.info.weather }, ans: $('cpA').checked ? JSON.parse(JSON.stringify(r.ans)) : {}, baseline: '', sketch: '', status: 'open', photoSeq: 0, created: Date.now(), started: stamp(now) });
+      await put('rooms', c); go('room', { room: c.id, tab: 'check' }); };
+  });
   const bind = (id, fn) => $(id).addEventListener('change', async e => { fn(e.target.value); await save(r); });
   bind('fName', s => r.name = s.trim() || r.name); bind('fInc', s => r.info.incharge = s); bind('fWx', s => r.info.weather = s);
   bind('fBase', s => r.baseline = s); bind('fSk', s => r.sketch = s);
@@ -691,7 +717,8 @@ async function tabCheck(v, r) {
       ${it.count ? `<label class="f">${esc(it.count)}</label><input class="t cnt" type="number" min="0" inputmode="numeric" value="${esc(a.count ?? '')}">` : ''}
       <div class="row" style="margin-top:8px"><button class="btn ${need.has(it.id) ? '' : 'light'} cam" style="min-height:40px">📷 Photo${have(it.id) ? ` (${have(it.id)})` : need.has(it.id) ? ' needed' : ''}</button>
         <label class="chk" style="margin:0"><input type="checkbox" class="harm" ${a.harm ? 'checked' : ''}> Harm or active release seen</label></div>
-      <input class="t note" placeholder="Notes (what exactly, where, how many)" value="${esc(a.note || '')}" style="margin-top:8px"></div>`; }).join('')}`;
+      <div class="microw" style="margin-top:8px"><input class="t note" placeholder="Notes (what exactly, where, how many)" value="${esc(a.note || '')}">${MIC}</div></div>`; }).join('')}`;
+  bindMics(v);
   v.querySelectorAll('.item2').forEach(el => {
     const id = el.dataset.id;
     const cur = () => (r.ans[id] = r.ans[id] || {});
@@ -788,24 +815,33 @@ const photoName = (r, p) => `${slug(r.name)}_${p.ts.slice(0, 10)}_P-${pad(p.no)}
 
 // ---------- findings
 async function tabIssues(v, r) {
-  const auto = autoFindings(r).filter(f => f.auto);
-  const due = f => { const d = SEV[f.sev].due; return d === 1 ? 'Immediately (within 24 hours)' : d ? `Within ${d} days` : 'Next inspection'; };
-  v.innerHTML = `<div class="card"><b>Findings from the checklist</b><p class="muted" style="margin:4px 0 0">Rated automatically by the severity matrix. Edit the action and follow-up as needed.</p></div>
-    ${auto.map(f => `<div class="card issue sv-${f.sev}" data-fx="${f.key}"><div class="row"><span class="pill sev-${f.sev}">${SEV[f.sev].name}</span><span class="muted grow">Item ${f.n} · ${esc(due(f))}</span></div>
+  const all = autoFindings(r), photos = await byIndex('photos', 'room', r.id);
+  const nAfter = k => photos.filter(p => p.item === 'after:' + k).length;
+  const fuBlock = f => { const u = fuOf(r, f.key);
+    return `<div class="fu"><label class="f">Follow-up status</label><div class="chips" data-fu="${f.key}">${['open', 'corrected'].map(s => `<button class="chip ${u.s === s ? 'on' : ''}" data-s="${s}">${s === 'open' ? 'Still open (re-inspected)' : 'Corrected'}</button>`).join('')}</div>
+      ${u.date ? `<p class="muted" style="margin:4px 0 0">Updated ${esc(u.date)}</p>` : ''}
+      <div class="microw" style="margin-top:6px"><input class="t" data-fun="${f.key}" placeholder="Follow-up note (what was done)" value="${esc(u.note || '')}">${MIC}</div>
+      <div class="row" style="margin-top:8px"><button class="btn light" data-after="${f.key}" style="min-height:40px">📷 After photo${nAfter(f.key) ? ` (${nAfter(f.key)})` : ''}</button>
+        ${f.sev !== 'O' ? `<button class="btn ghost" data-f12="${f.key}" style="min-height:40px">Notice (FORM 12)</button>` : ''}
+        ${f.sev === 'C' ? `<button class="btn red" data-f13="${f.key}" style="min-height:40px">Incident report (FORM 13)</button>` : ''}</div></div>`; };
+  const auto = all.filter(f => f.auto);
+  v.innerHTML = `<div class="card"><b>Findings from the checklist</b><p class="muted" style="margin:4px 0 0">Rated by the severity matrix. Use the follow-up status and after photos when you re-inspect.</p></div>
+    ${auto.map(f => `<div class="card issue sv-${f.sev}" data-fx="${f.key}"><div class="row"><span class="pill sev-${f.sev}">${SEV[f.sev].name}</span><span class="muted grow">Item ${f.n} · due ${esc(dueTxtOf(r, f.sev))}</span>${f.status === 'corrected' ? '<span class="pill ok">Corrected</span>' : ''}</div>
       <p style="margin:8px 0 2px">${esc(f.text)}</p><span class="law">${esc(f.law)}</span>
       <label class="f">Recommended corrective action</label><input class="t" data-f="reco" value="${esc(f.reco)}">
       <label class="f">Immediate action taken</label><input class="t" data-f="action" value="${esc(f.action)}">
-      <label class="f">Follow-up (FORM 12 / 13 / 23 No.)</label><input class="t" data-f="follow" value="${esc(f.follow)}"></div>`).join('') || '<div class="empty">No findings from the checklist yet.</div>'}
+      <label class="f">Follow-up form No. (FORM 12 / 13 / 23)</label><input class="t" data-f="follow" value="${esc(f.follow)}">${fuBlock(f)}</div>`).join('') || '<div class="empty">No findings from the checklist yet.</div>'}
     <h2 class="sec">Other findings (not in the checklist)</h2>
-    ${r.issues.map((s, i) => `<div class="card issue" data-i="${i}">
-      <label class="f" style="margin-top:0">Finding</label><textarea class="t" data-f="text" style="min-height:64px">${esc(s.text)}</textarea>
-      <label class="f">Level (use the matrix in Data → Severity matrix)</label><div class="chips" data-cls>${CLASS.map(c => `<button class="chip ${s.cls === c ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
+    ${r.issues.map((s, i) => { const f = all.find(x => x.key === 'x' + s.id) || { key: 'x' + s.id, sev: 'm' }; return `<div class="card issue sv-${f.sev}" data-i="${i}">
+      <label class="f" style="margin-top:0">Finding</label><div class="microw"><textarea class="t" data-f="text" style="min-height:64px">${esc(s.text)}</textarea>${MIC}</div>
+      <label class="f">Level (see Data → Severity matrix)</label><div class="chips" data-cls>${CLASS.map(c => `<button class="chip ${s.cls === c ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
       <label class="f">Legal basis</label><input class="t" data-f="law" value="${esc(s.law || '')}">
       <label class="f">Recommended corrective action</label><input class="t" data-f="reco" value="${esc(s.reco || '')}">
       <label class="f">Immediate action taken</label><input class="t" data-f="action" value="${esc(s.action || '')}">
-      <label class="f">Follow-up (FORM 12 / 13 / 23 No.)</label><input class="t" data-f="follow" value="${esc(s.follow || '')}">
-      <button class="btn light" style="margin-top:10px" data-del>Remove</button></div>`).join('')}
+      <label class="f">Follow-up form No.</label><input class="t" data-f="follow" value="${esc(s.follow || '')}">
+      ${fuBlock(f)}<button class="btn light" style="margin-top:10px" data-del>Remove</button></div>`; }).join('')}
     <button class="btn block" id="addIs">+ Add another finding</button>`;
+  bindMics(v);
   v.querySelectorAll('[data-fx]').forEach(c => { const k = c.dataset.fx; c.querySelectorAll('[data-f]').forEach(f => f.addEventListener('change', async () => { r.fx[k] = r.fx[k] || {}; r.fx[k][f.dataset.f] = f.value; await save(r); })); });
   v.querySelectorAll('[data-i]').forEach(c => {
     const s = r.issues[+c.dataset.i];
@@ -813,8 +849,57 @@ async function tabIssues(v, r) {
     c.querySelectorAll('[data-cls] .chip').forEach(b => b.onclick = async () => { s.cls = b.dataset.c; s.sev = { Observation: 'O', Minor: 'm', Major: 'M', Critical: 'C' }[s.cls]; await save(r); render(); });
     c.querySelector('[data-del]').onclick = () => confirmSheet('Remove this finding?', async () => { r.issues.splice(+c.dataset.i, 1); await save(r); render(); });
   });
+  v.querySelectorAll('[data-fu]').forEach(g => g.querySelectorAll('.chip').forEach(b => b.onclick = async () => { const k = g.dataset.fu; r.fu[k] = { ...(r.fu[k] || {}), s: r.fu[k]?.s === b.dataset.s ? '' : b.dataset.s, date: stamp(new Date()) }; await save(r); const y = window.scrollY; await render(); window.scrollTo(0, y); }));
+  v.querySelectorAll('[data-fun]').forEach(i => i.addEventListener('change', async () => { const k = i.dataset.fun; r.fu[k] = { ...(r.fu[k] || {}), note: i.value, date: stamp(new Date()) }; await save(r); }));
+  v.querySelectorAll('[data-after]').forEach(b => b.onclick = () => takePhoto(r.id, 'after:' + b.dataset.after));
+  v.querySelectorAll('[data-f12]').forEach(b => b.onclick = () => formSheet(r.id, b.dataset.f12, 12));
+  v.querySelectorAll('[data-f13]').forEach(b => b.onclick = () => formSheet(r.id, b.dataset.f13, 13));
   $('addIs').onclick = async () => { r.issues.push({ id: uid(), item: '', text: '', cls: 'Minor', sev: 'm', law: '', action: '', reco: '', follow: '' }); await save(r); render(); };
 }
+function formSheet(roomId, key, n) {
+  sheet(`<h2 class="sec" style="margin-top:0">${n === 12 ? 'Notice of Non-Compliance (FORM 12)' : 'Incident and Spill Report (FORM 13)'}</h2>
+    <p class="muted">Filled in from this finding, its photos, and the area details, with blank lines for wet signatures.</p>
+    <div class="row"><button class="btn grow" id="fmP">PDF</button><button class="btn ghost grow" id="fmD">Word (DOCX)</button></div>
+    <button class="btn light block" style="margin-top:10px" data-close>Close</button>`, () => {
+    const mk = () => n === 12 ? form12Model(roomId, key) : form13Model(roomId, key);
+    $('fmP').onclick = () => runBuild(mk, 'pdf'); $('fmD').onclick = () => runBuild(mk, 'docx');
+  });
+}
+
+// ---------- findings dashboard
+async function renderDash(v) {
+  clearChrome(); header('All findings', 'Open findings across every area', () => go('home'));
+  const rooms = (await all('rooms')).map(normRoom), today = ymd(new Date());
+  S.df = S.df || 'open';
+  const rows = []; rooms.forEach(r => autoFindings(r).forEach(f => rows.push({ r, f, due: dueOf(r, f.sev) })));
+  const open = rows.filter(x => x.f.status !== 'corrected');
+  const over = open.filter(x => x.due && x.due < today);
+  const pick = rows.filter(x => S.df === 'all' ? true : S.df === 'open' ? x.f.status !== 'corrected' : S.df === 'over' ? (x.f.status !== 'corrected' && x.due && x.due < today) : S.df === 'done' ? x.f.status === 'corrected' : x.f.sev === S.df && x.f.status !== 'corrected')
+    .sort((a, b) => SEV_ORDER.indexOf(b.f.sev) - SEV_ORDER.indexOf(a.f.sev) || (a.due || '9').localeCompare(b.due || '9'));
+  const cnt = k => open.filter(x => x.f.sev === k).length;
+  v.innerHTML = `<div class="hero" style="grid-template-columns:repeat(4,1fr)"><div><b>${cnt('C')}</b><span>critical</span></div><div><b>${cnt('M')}</b><span>major</span></div><div><b>${cnt('m')}</b><span>minor</span></div><div><b>${over.length}</b><span>overdue</span></div></div>
+    <div class="tabs">${[['open', 'Open'], ['over', 'Overdue'], ['C', 'Critical'], ['M', 'Major'], ['m', 'Minor'], ['O', 'Observations'], ['done', 'Corrected'], ['all', 'All']].map(([k, l]) => `<button data-df="${k}" class="${S.df === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    ${pick.map(({ r, f, due }) => `<button class="visit" data-room="${r.id}"><div class="row"><span class="pill sev-${f.sev}">${SEV[f.sev].name}</span>${f.status === 'corrected' ? '<span class="pill ok">Corrected</span>' : due && due < today ? '<span class="pill red">Overdue</span>' : ''}<span class="muted grow" style="text-align:right">${esc(dueTxtOf(r, f.sev))}</span></div>
+      <b style="margin-top:6px">${esc(f.text)}</b><span class="muted">${esc(shortName(r.visitTitle))} – ${esc(r.name)}</span></button>`).join('') || '<div class="empty">Nothing here.</div>'}`;
+  v.querySelectorAll('[data-df]').forEach(b => b.onclick = () => { S.df = b.dataset.df; render(); });
+  v.querySelectorAll('[data-room]').forEach(b => b.onclick = () => go('room', { room: b.dataset.room, tab: 'issues' }));
+}
+
+// ---------- voice notes
+const MIC = '<button type="button" class="mic" aria-label="Dictate">🎤</button>';
+function bindMics(root) {
+  root.querySelectorAll('.mic').forEach(b => b.onclick = () => {
+    const f = b.previousElementSibling, SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return toast('Tap the microphone on your keyboard to dictate into this field.', 3500);
+    const rec = new SR(); rec.lang = 'en-PH'; rec.interimResults = false; rec.maxAlternatives = 1;
+    b.classList.add('on'); toast('Listening…', 1500);
+    rec.onresult = e => { const t = e.results[0][0].transcript; f.value = (f.value ? f.value.trim() + ' ' : '') + t; f.dispatchEvent(new Event('change', { bubbles: true })); };
+    rec.onerror = () => toast('Voice input not available here; use the keyboard microphone.', 3500);
+    rec.onend = () => b.classList.remove('on');
+    try { rec.start(); } catch { b.classList.remove('on'); }
+  });
+}
+const phoneUser = () => { try { return localStorage.getItem('lw_user') || ''; } catch { return ''; } };
 
 // ---------- data screen
 async function renderData(v) {
@@ -823,6 +908,15 @@ async function renderData(v) {
   const bytes = photos.reduce((s, p) => s + (p.blob?.size || 0), 0);
   let est = ''; try { const e = await navigator.storage?.estimate?.(); if (e) est = `${(e.usage / 1048576).toFixed(0)} MB used of ${(e.quota / 1073741824).toFixed(1)} GB available`; } catch { }
   v.innerHTML = `<div class="card"><div class="kv"><span>Rooms</span><span>${rooms.length}</span><span>Photos</span><span>${photos.length} (${(bytes / 1048576).toFixed(1)} MB)</span></div><p class="muted">${esc(est)}</p></div>
+    <h2 class="sec">This phone</h2>
+    <div class="card"><label class="f" style="margin-top:0" for="pu">Name of the person using this phone (shown as “Assisted by” when records are merged)</label><input class="t" id="pu" value="${esc(phoneUser())}" placeholder="Leave blank on the PCO's phone"></div>
+    <h2 class="sec">Registers and exports</h2>
+    <div class="card"><b>Hazardous waste register</b><p class="muted" style="margin:2px 0 8px">All hazardous waste and chemical entries from every room, grouped by DAO 2013-22 code, for the generator registration and the SMR.</p>
+      <div class="row"><button class="btn grow" id="hwP">PDF</button><button class="btn ghost grow" id="hwD">Word</button></div></div>
+    <div class="card"><b>Campus map of inspection points</b><p class="muted" style="margin:2px 0 8px">Photos and drains plotted from GPS, with a north arrow and scale.</p>
+      <button class="btn ghost block" id="mapB">Map image (JPEG)</button></div>
+    <div class="card"><b>Excel workbook</b><p class="muted" style="margin:2px 0 8px">Rooms, checklist answers, findings with status, inventories, drains, air sources, and the photo log.</p>
+      <button class="btn ghost block" id="xlsB">Export to Excel (.xlsx)</button></div>
     <h2 class="sec">Severity matrix</h2>
     <div class="card">${MATRIX.map(([l, d, t]) => `<p style="margin:0 0 10px"><span class="pill ${l === 'Critical' || l === 'Major' ? 'red' : l === 'Minor' ? 'amber' : ''}">${l}</span> ${esc(d)}${t ? ` <b>${esc(t)}</b>` : ''}</p>`).join('')}</div>
     <h2 class="sec">Summary of findings (all areas)</h2>
@@ -831,11 +925,18 @@ async function renderData(v) {
     <p class="muted">Back up at the end of each inspection day. The ZIP holds all photos (with GPS in the files) and the data, and can be restored on this or another phone.</p>
     <button class="btn ghost block" id="bk">Back up everything (ZIP)</button>
     <button class="btn light block" style="margin-top:10px" id="rs">Restore from a backup ZIP</button>
+    <button class="btn light block" style="margin-top:10px" id="mg">Merge records from another phone (its backup ZIP)</button>
+    <p class="muted">To work with an assistant: the assistant inspects other buildings on their phone, makes a backup ZIP, and sends it to you. Merge it here; rooms, photos, and findings are added to yours.</p>
     <h2 class="sec">Keep data safe</h2>
     <p class="muted">Do not clear Chrome’s site data for this app. Install it from Chrome’s menu (<b>Add to Home screen</b>) so Android keeps its storage.</p>`;
   $('sumP').onclick = () => buildSummary('pdf'); $('sumD').onclick = () => buildSummary('docx');
   $('bk').onclick = backup;
-  $('rs').onclick = () => { const f = $('restoreFile'); f.value = ''; f.click(); };
+  $('rs').onclick = () => { RESTORE_MERGE = false; const f = $('restoreFile'); f.value = ''; f.click(); };
+  $('mg').onclick = () => { RESTORE_MERGE = true; const f = $('restoreFile'); f.value = ''; f.click(); };
+  $('pu').addEventListener('change', e => { try { localStorage.setItem('lw_user', e.target.value.trim()); } catch { } toast('Saved'); });
+  $('hwP').onclick = () => runBuild(hwModel, 'pdf'); $('hwD').onclick = () => runBuild(hwModel, 'docx');
+  $('mapB').onclick = async () => { const rooms = (await all('rooms')).map(normRoom); const im = await mapImage(rooms, await all('photos'), 'All inspected areas'); if (!im) return toast('No GPS points yet'); saveFile(new Blob([im.bytes], { type: 'image/jpeg' }), 'LIMPYO_Walk_Campus_Map.jpg'); };
+  $('xlsB').onclick = async () => { try { saveFile(await exportExcel(), `LIMPYO_Walk_Data_${ymd(new Date())}.xlsx`); } catch (e) { toast('Export failed: ' + e.message); } };
 }
 
 // ------------------------------------------------------------------ sheets / dialogs / files
@@ -951,16 +1052,27 @@ async function backup() {
   files.push({ name: 'photo_names.csv', data: 'file,name,timestamp,latitude,longitude,accuracy_m,caption\n' + photos.map(p => [p.id + '.jpg', names[p.id] || '', p.ts, p.lat ?? '', p.lon ?? '', p.acc != null ? Math.round(p.acc) : '', `"${(p.caption || '').replace(/"/g, '""')}"`].join(',')).join('\n') });
   saveFile(await makeZip(files), `LIMPYO_Walk_Backup_${stamp(new Date()).replace(/[: ]/g, '-').slice(0, 16)}.zip`);
 }
+let RESTORE_MERGE = false;
 async function restore(file) {
   try {
     const z = await readZip(file); if (!z['data.json']) throw new Error('data.json missing');
-    const d = JSON.parse(new TextDecoder().decode(z['data.json']));
-    confirmSheet(`Restore ${d.rooms.length} rooms and ${d.photos.length} photos from ${d.exported}? Records with the same ID on this phone are replaced; others are kept.`, async () => {
-      for (const x of d.visits || []) await put('visits', x);
-      for (const x of d.meta || []) await put('meta', x);
-      for (const r of d.rooms) await put('rooms', r);
-      for (const p of d.photos) { const data = z[p.file]; if (!data) continue; const { file: _f, ...rest } = p; await put('photos', { ...rest, blob: new Blob([data], { type: 'image/jpeg' }) }); }
-      toast('Backup restored'); go('home');
+    const d = JSON.parse(new TextDecoder().decode(z['data.json'])), merge = RESTORE_MERGE;
+    confirmSheet(merge ? `Merge ${d.rooms.length} rooms and ${d.photos.length} photos from the other phone (${d.exported})? Your own records are kept; a room recorded on both phones keeps the newer version.`
+      : `Restore ${d.rooms.length} rooms and ${d.photos.length} photos from ${d.exported}? Records with the same ID on this phone are replaced; others are kept.`, async () => {
+      for (const x of d.visits || []) if (!merge || !(await get('visits', x.id))) await put('visits', x);
+      for (const x of d.meta || []) {
+        const cur = merge ? await get('meta', x.id) : null;
+        if (!cur) { await put('meta', x); continue; }
+        const out = { ...x, ...cur };
+        for (const k of Object.keys(x)) if (cur[k] == null || cur[k] === '') out[k] = x[k];
+        out.roomList = [...new Set([...(cur.roomList || []), ...(x.roomList || [])])]; out.roomTypes = { ...(x.roomTypes || {}), ...(cur.roomTypes || {}) };
+        if (cur.incharge && x.incharge && cur.incharge !== x.incharge) out.incharge = [...new Set((cur.incharge + '\n' + x.incharge).split('\n').map(t => t.trim()).filter(Boolean))].join('\n');
+        await put('meta', out);
+      }
+      let nr = 0, np = 0;
+      for (const r of d.rooms) { const cur = merge ? await get('rooms', r.id) : null; if (!cur || (r.updated || 0) >= (cur.updated || 0)) { await put('rooms', r); nr++; } }
+      for (const p of d.photos) { if (merge && await get('photos', p.id)) continue; const data = z[p.file]; if (!data) continue; const { file: _f, ...rest } = p; await put('photos', { ...rest, blob: new Blob([data], { type: 'image/jpeg' }) }); np++; }
+      toast(merge ? `Merged ${nr} rooms and ${np} photos` : 'Backup restored', 3500); go('home');
     });
   } catch (e) { toast('Restore failed: ' + e.message, 4000); }
 }
@@ -984,7 +1096,7 @@ async function visitModel(visitId) {
   B.push({ t: 'title', text: 'BASELINE ENVIRONMENTAL INSPECTION REPORT', sub: `Report No. ${no}  ·  Reference: Memo PCO-2026-003` });
   B.push({ t: 'h', text: 'I. GENERAL INFORMATION' });
   B.push({ t: 'kv', rows: [['Area / office inspected', x.title], ['Head / supervisor', [m.headName, m.headPos].filter(Boolean).join(', ')], ['Laboratory / shop in-charge', inchAll.join('; ') || '—'],
-    ['Date of inspection', fmtDate(m.date) || '—'], ['Time in – time out', `${t12(m.timeIn) || '—'} – ${t12(m.timeOut) || '—'}`], ['Inspected by', `${PCO[0]}, ${PCO[1]}`],
+    ['Date of inspection', fmtDate(m.date) || '—'], ['Time in – time out', `${t12(m.timeIn) || '—'} – ${t12(m.timeOut) || '—'}`], ['Inspected by', `${PCO[0]}, ${PCO[1]}`], ...([...new Set(rooms.map(r => r.by).filter(Boolean))].length ? [['Assisted by', [...new Set(rooms.map(r => r.by).filter(Boolean))].join('; ')]] : []),
     ['Other persons present', m.present || '—'], ['Rooms / areas covered', `${rooms.length}${list.length ? ` of ${list.length} listed` : ''}: ` + (rooms.map((r, i) => `${i + 1}. ${r.name}`).join('   ') || '—')], ['Not inspected', notIn.join('; ') || 'None'], ['Weather', weather || '—']] });
   B.push({ t: 'h', text: 'II. PURPOSE AND LEGAL BASIS' });
   B.push({ t: 'p', text: m.purpose || DEFAULT_PURPOSE });
@@ -1036,8 +1148,8 @@ async function visitModel(visitId) {
   B.push({ t: 'h', text: 'V. FINDINGS AND RECOMMENDED ACTIONS' });
   const allF = []; rooms.forEach(r => autoFindings(r).forEach(f => allF.push({ r, f })));
   allF.sort((a, b) => SEV_ORDER.indexOf(b.f.sev) - SEV_ORDER.indexOf(a.f.sev));
-  if (allF.length) B.push({ t: 'table', widths: [0.4, 1.2, 2.3, 1.1, 1.3, 1.8, 1.1, 0.9], head: ['No.', 'Room', 'Finding', 'Level', 'Legal basis', 'Recommended action', 'Action taken / follow-up', 'Target'],
-    rows: allF.map(({ r, f }, i) => [String(i + 1), r.name, f.text, C(SEV[f.sev].name, { b: true, red: f.sev === 'M' || f.sev === 'C' }), f.law || '', f.reco || '', [f.action, f.follow].filter(Boolean).join('; '), dueTxt(f.sev)]) });
+  if (allF.length) B.push({ t: 'table', widths: [0.4, 1.15, 2.2, 1.05, 1.25, 1.7, 1.1, 0.9, 0.85], head: ['No.', 'Room', 'Finding', 'Level', 'Legal basis', 'Recommended action', 'Action taken / follow-up', 'Target', 'Status'],
+    rows: allF.map(({ r, f }, i) => [String(i + 1), r.name, f.text, C(SEV[f.sev].name, { b: true, red: f.sev === 'M' || f.sev === 'C' }), f.law || '', f.reco || '', [f.action, f.follow].filter(Boolean).join('; '), dueTxt(f.sev), C(statusTxt(f.status), { b: f.status === 'corrected' })]) });
   else B.push({ t: 'p', text: 'No findings were recorded.' });
   B.push({ t: 'h', text: 'VI. RECOMMENDATIONS' });
   B.push({ t: 'p', text: m.recs || '—' });
@@ -1062,6 +1174,8 @@ async function visitModel(visitId) {
   sig.push({ label: 'Noted by:', name: (m.headName || '').toUpperCase(), pos: m.headPos || 'Head of Office' });
   sig.push({ label: 'Approved by:', name: CD[0], pos: CD[1] });
   B.push({ t: 'sigs', items: sig });
+  const mp = await mapImage(rooms, allPh, x.title);
+  if (mp) { B.push({ t: 'h', text: 'ANNEX B. LOCATION MAP OF INSPECTION POINTS' }); B.push({ t: 'img', ...mp, cap: 'Photo points (P-numbers) and drains or outfalls (OF) plotted from the phone GPS. Positions are approximate (see the accuracy of each photo).' }); }
   B.push({ t: 'h', text: 'ANNEX A. SEVERITY MATRIX USED IN THIS REPORT' });
   B.push({ t: 'table', widths: [1.1, 5, 1.3], head: ['Level', 'When it applies', 'Correct within'], rows: MATRIX.map(([a, b, c]) => [C(a, { b: true }), b, c]) });
   return { title: `Baseline Environmental Inspection Report – ${x.title}`, no, file: `${no}_${slug(x.title)}`, blocks: B };
@@ -1084,10 +1198,176 @@ async function summaryModel() {
     fr.push([String(++k), `${shortName(v.title)} – ${r.name}`, f.text, C(SEV[f.sev].name, { b: true, red: f.sev === 'M' || f.sev === 'C' }), f.law || '', [f.reco, f.follow].filter(Boolean).join('; '), SEV[f.sev].due === 1 ? 'Immediately' : SEV[f.sev].due ? `${SEV[f.sev].due} days` : 'Next inspection']);
   if (fr.length) B.push({ t: 'table', widths: [0.4, 1.8, 2.6, 0.9, 1.4, 2, 1], head: ['No.', 'Area / room', 'Finding', 'Class', 'Legal basis', 'Recommended action / follow-up', 'Target'], rows: fr });
   else B.push({ t: 'p', text: 'No findings recorded yet.' });
-  B.push({ t: 'h', text: 'III. SIGNATURES' });
+  const mp = await mapImage(rooms, photos, 'All inspected areas');
+  if (mp) { B.push({ t: 'h', text: 'III. CAMPUS MAP OF INSPECTION POINTS' }); B.push({ t: 'img', ...mp, cap: 'Photo points and drains or outfalls plotted from the phone GPS.' }); }
+  B.push({ t: 'h', text: 'IV. SIGNATURES' });
   B.push({ t: 'sigs', items: [{ label: 'Prepared by:', name: PCO[0], pos: PCO[1] }, { label: 'Approved by:', name: CD[0], pos: CD[1] }] });
   return { title: 'Summary of Findings – Preliminary Inspection and Walk-Through', no: 'PCO-BIR-2027 Summary', file: 'PCO-BIR-2027_Summary_of_Findings', blocks: B };
 }
+// ---------- numbering for notices and incident reports
+async function nextNo(kind) { const c = await get('meta', '_ctr') || { id: '_ctr', car: 0, inc: 0 }; c[kind] = (c[kind] || 0) + 1; await put('meta', c); return c[kind]; }
+async function findingCtx(roomId, key) {
+  const r = normRoom(await get('rooms', roomId)), x = await getVisit(r.visitId), m = await getMeta(x);
+  const f = autoFindings(r).find(z => z.key === key); if (!f) throw new Error('Finding not found');
+  const ph = (await byIndex('photos', 'room', r.id)).sort((a, b) => a.no - b.no);
+  const itemKey = f.auto ? f.key : null, evid = ph.filter(p => p.item === itemKey || p.item === 'after:' + key);
+  const store = f.auto ? (r.fx[key] = r.fx[key] || {}) : r.issues.find(s => 'x' + s.id === key);
+  return { r, x, m, f, evid, store };
+}
+const photoItems = (list, label) => Promise.all(list.map(async p => ({ bytes: new Uint8Array(await p.blob.arrayBuffer()), w: p.w, h: p.h, cap: `${label ? label + ' · ' : ''}P-${pad(p.no)}${p.caption ? ' – ' + p.caption : ''}`, meta: `${p.ts} · ${latTxt(p.lat, p.lon, p.acc)}` })));
+async function form12Model(roomId, key) {
+  const { r, x, m, f, evid, store } = await findingCtx(roomId, key);
+  if (!store.car) { store.car = `CAR-2027-${String(await nextNo('car')).padStart(3, '0')}`; await save(r); }
+  const before = evid.filter(p => !String(p.item).startsWith('after:')), B = [];
+  B.push({ t: 'title', text: 'NOTICE OF NON-COMPLIANCE AND CORRECTIVE ACTION REQUEST', sub: `CTUTC-PCO-FORM 12  ·  ${store.car}` });
+  B.push({ t: 'kv', rows: [['CAR No.', store.car], ['Date issued', fmtDate(ymd(new Date()))], ['Issued to', [m.headName, m.headPos].filter(Boolean).join(', ') || '—'],
+    ['Area / office', `${x.title} – ${r.name}`], ['Policy and section violated', f.law || '—'], ['Level', `${SEV[f.sev].name} (${SEV[f.sev].act})`],
+    ['Responsible party (person / unit)', r.info.incharge || '—'], ['Related FORM 13 / 23 No.', f.follow || '—'], ['Inspection reference', `${await reportNo(x.id)}; inspected ${r.started}`]] });
+  B.push({ t: 'h', text: 'A. FINDING / DESCRIPTION OF NON-COMPLIANCE' }); B.push({ t: 'p', text: f.text });
+  B.push({ t: 'p', text: `**Evidence.** ${before.length ? before.map(p => `photo P-${pad(p.no)} (${p.ts}; ${latTxt(p.lat, p.lon, p.acc)})`).join('; ') : 'see the inspection report'}.` });
+  B.push({ t: 'h', text: 'B. HARM CAUSED' }); B.push({ t: 'p', text: f.harm ? '[X] Harm or an active release was observed at the time of inspection. Describe it in A and attach FORM 13; serious harm requires FORM 23.' : '[ ] No harm or active release was observed at the time of inspection.' });
+  B.push({ t: 'h', text: 'C. IMMEDIATE CORRECTION TAKEN' }); B.push({ t: 'p', text: f.action || '____________________________________________________________________________' });
+  B.push({ t: 'h', text: 'D. ROOT CAUSE AND CORRECTIVE ACTION PLAN (to be filled in by the area)' }); B.push({ t: 'p', text: '____________________________________________________________________________\n____________________________________________________________________________\n____________________________________________________________________________' });
+  B.push({ t: 'h', text: 'E. REMEDY REQUIRED' }); B.push({ t: 'p', text: f.reco || '—' });
+  B.push({ t: 'kv', rows: [['Target completion date', dueTxtOf(r, f.sev)], ['Responsible person', '______________________________'], ['Estimated cost / paid or borne by', '______________________________']] });
+  B.push({ t: 'h', text: 'F. VERIFICATION ON SITE (PCO)' }); B.push({ t: 'p', text: 'Date of site check: ________________   Before-and-after photo nos.: ________________\n[ ] Effective / Closed      [ ] Not effective – re-issue / escalate' });
+  if (before.length) { B.push({ t: 'h', text: 'PHOTO EVIDENCE' }); B.push({ t: 'photos', items: await photoItems(before) }); }
+  B.push({ t: 'sigs', items: [{ label: 'Issued by:', name: PCO[0], pos: PCO[1] }, { label: 'Received by (Unit Head):', name: (m.headName || '').toUpperCase(), pos: m.headPos || '' }, { label: 'Verified by (PCO):', name: PCO[0], pos: PCO[1] }] });
+  return { title: `Notice of Non-Compliance ${store.car}`, no: `CTUTC-PCO-FORM 12 · ${store.car}`, file: `${store.car}_FORM12_${slug(r.name)}`, blocks: B };
+}
+async function form13Model(roomId, key) {
+  const { r, x, m, f, evid, store } = await findingCtx(roomId, key);
+  if (!store.inc) { store.inc = `IR-2027-${String(await nextNo('inc')).padStart(3, '0')}`; await save(r); }
+  const before = evid.filter(p => !String(p.item).startsWith('after:')), g = before.find(p => p.lat != null), B = [];
+  B.push({ t: 'title', text: 'ENVIRONMENTAL INCIDENT AND SPILL REPORT', sub: `CTUTC-PCO-FORM 13  ·  ${store.inc}` });
+  B.push({ t: 'kv', rows: [['Incident No.', store.inc], ['Date and time discovered', before[0]?.ts || r.started], ['Exact location', `${x.title} – ${r.name}${g ? `; ${latTxt(g.lat, g.lon, g.acc)}` : ''}`],
+    ['Reported by', `${PCO[0]}, ${PCO[1]}`], ['Activity / source', f.q || '—'], ['What was found', f.text], ['Estimated quantity', f.count || '______________'],
+    ['Suspected responsible party', r.info.incharge || '______________'], ['Persons affected / injured', '______________']] });
+  B.push({ t: 'h', text: 'A. CONDITION OF THE AREA BEFORE THE INCIDENT (baseline)' }); B.push({ t: 'p', text: r.baseline || 'Not described in the inspection record.' });
+  B.push({ t: 'h', text: 'B. HARM OBSERVED' }); B.push({ t: 'p', text: f.harm ? '[X] Harm or active release observed at the time of inspection.' : '[ ] Not observed at the time of inspection.' });
+  B.push({ t: 'h', text: 'RESPONSE STEPS TAKEN' });
+  B.push({ t: 'table', widths: [0.5, 4.2, 0.8, 2.5], head: ['No.', 'Step', 'Done', 'Remarks'], rows: ['STOP the activity', 'ISOLATE the area', 'INFORM the supervisor, PCO, and Safety Officer', 'CONSULT the Safety Data Sheet', 'PROTECT with PPE', 'CONTROL with the spill kit', 'PREVENT entry to drains', 'COLLECT contaminated materials', 'REPORT injuries or releases', 'DOCUMENT the incident'].map((t, i) => [String(i + 1), t, '[ ]', i === 0 && f.action ? f.action : '']) });
+  B.push({ t: 'h', text: 'C. ROOT CAUSE, WASTE GENERATED BY CLEAN-UP, AND CORRECTIVE ACTION' }); B.push({ t: 'p', text: '____________________________________________________________________________\n____________________________________________________________________________' });
+  B.push({ t: 'p', text: '**For PCO use.** Reportable to DENR-EMB within 24 hours (DAO 2014-02)?  [ ] Yes – report filed on ____________  [ ] No.   Remedy needed?  [ ] None  [ ] Clean-up only  [ ] Restoration or cost recovery – open FORM 23 No. ________' });
+  if (before.length) { B.push({ t: 'h', text: 'PHOTO EVIDENCE' }); B.push({ t: 'photos', items: await photoItems(before) }); }
+  B.push({ t: 'sigs', items: [{ label: 'Reported by:', name: PCO[0], pos: PCO[1] }, { label: 'Received by (area in-charge):', name: (r.info.incharge || '').toUpperCase(), pos: 'Laboratory / Shop / Area In-charge' },
+    { label: 'Noted by:', name: (m.headName || '').toUpperCase(), pos: m.headPos || '' }, { label: 'Approved by:', name: CD[0], pos: CD[1] }] });
+  return { title: `Incident Report ${store.inc}`, no: `CTUTC-PCO-FORM 13 · ${store.inc}`, file: `${store.inc}_FORM13_${slug(r.name)}`, blocks: B };
+}
+async function followupModel(visitId) {
+  const x = await getVisit(visitId), m = await getMeta(x), no = await reportNo(visitId);
+  const rooms = (await byIndex('rooms', 'visit', visitId)).map(normRoom).sort((a, b) => a.created - b.created), allPh = await all('photos');
+  const rows = []; rooms.forEach(r => autoFindings(r).forEach(f => rows.push({ r, f })));
+  const lastFu = rows.map(({ r, f }) => fuOf(r, f.key).date).filter(Boolean).sort().pop();
+  const n = s => rows.filter(({ f }) => (f.status || '') === s).length;
+  const B = [{ t: 'title', text: 'FOLLOW-UP INSPECTION REPORT', sub: `Report No. ${no}-FU  ·  Reference: Memo PCO-2026-003` }];
+  B.push({ t: 'h', text: 'I. GENERAL INFORMATION' });
+  B.push({ t: 'kv', rows: [['Area / office', x.title], ['Head / supervisor', [m.headName, m.headPos].filter(Boolean).join(', ')], ['Baseline inspection', fmtDate(m.date) || '—'], ['Follow-up inspection', lastFu ? lastFu.slice(0, 16) : 'Not yet done'], ['Inspected by', `${PCO[0]}, ${PCO[1]}`]] });
+  B.push({ t: 'h', text: 'II. STATUS OF FINDINGS' });
+  B.push({ t: 'kv', rows: [['Corrected', String(n('corrected'))], ['Still open (re-inspected)', String(n('open'))], ['Not yet re-inspected', String(n(''))]] });
+  rows.sort((a, b) => SEV_ORDER.indexOf(b.f.sev) - SEV_ORDER.indexOf(a.f.sev));
+  B.push({ t: 'table', widths: [0.4, 1.3, 2.6, 1, 1.1, 1, 2], head: ['No.', 'Room', 'Finding', 'Level', 'Due', 'Status', 'Follow-up note'],
+    rows: rows.map(({ r, f }, i) => [String(i + 1), r.name, f.text, C(SEV[f.sev].name, { b: true, red: f.sev === 'M' || f.sev === 'C' }), dueTxtOf(r, f.sev), C(statusTxt(f.status), { b: true, red: f.status === 'open' }), fuOf(r, f.key).note || ''] ) });
+  B.push({ t: 'h', text: 'III. BEFORE-AND-AFTER PHOTOS' });
+  let any = false;
+  for (const { r, f } of rows) {
+    const bef = allPh.filter(p => p.roomId === r.id && f.auto && p.item === f.key), aft = allPh.filter(p => p.roomId === r.id && p.item === 'after:' + f.key);
+    if (!aft.length) continue; any = true;
+    B.push({ t: 'sub', text: `${r.name}: ${f.q}` });
+    B.push({ t: 'photos', items: [...await photoItems(bef.slice(0, 2), 'BEFORE'), ...await photoItems(aft.slice(0, 2), 'AFTER')] });
+  }
+  if (!any) B.push({ t: 'p', text: 'No after photos have been taken yet.' });
+  B.push({ t: 'h', text: 'IV. SIGNATURES' });
+  const inch = (m.incharge || '').split('\n').map(t => t.trim()).filter(Boolean);
+  B.push({ t: 'sigs', items: [{ label: 'Inspected by:', name: PCO[0], pos: PCO[1] }, ...(inch.length ? inch : ['']).map(t => ({ label: 'Conforme:', name: t.toUpperCase(), pos: 'Laboratory / Shop In-charge' })),
+    { label: 'Noted by:', name: (m.headName || '').toUpperCase(), pos: m.headPos || '' }, { label: 'Approved by:', name: CD[0], pos: CD[1] }] });
+  return { title: `Follow-up Inspection Report – ${x.title}`, no: `${no}-FU`, file: `${no}-FU_${slug(x.title)}`, blocks: B };
+}
+async function hwModel() {
+  const rooms = (await all('rooms')).map(normRoom), visits = await allVisits(), ent = [];
+  rooms.forEach(r => r.hw.forEach(e => ent.push({ r, e, v: visits.find(v => v.id === r.visitId) })));
+  const groups = {}; ent.forEach(z => { const k = z.e.code || 'Unclassified'; (groups[k] = groups[k] || []).push(z); });
+  const B = [{ t: 'title', text: 'HAZARDOUS WASTE AND CHEMICAL REGISTER', sub: 'Compiled from the baseline inspection  ·  RA 6969; DAO 2013-22; DAO 2005-27' }];
+  B.push({ t: 'h', text: 'I. SUMMARY BY DAO 2013-22 WASTE CODE' });
+  B.push({ t: 'table', widths: [1, 3, 0.8, 1, 3.2], head: ['Code', 'Wastes / chemicals', 'Entries', 'Unlabeled', 'Where found'],
+    rows: Object.keys(groups).sort().map(k => { const g = groups[k]; return [C(k, { b: true }), [...new Set(g.map(z => z.e.waste))].join('; '), String(g.length), C(String(g.filter(z => z.e.label === 'No').length), { red: g.some(z => z.e.label === 'No') }), [...new Set(g.map(z => `${shortName(z.r.visitTitle)} – ${z.r.name}`))].join('; ')]; }) });
+  B.push({ t: 'h', text: 'II. ALL ENTRIES' });
+  B.push({ t: 'table', widths: [0.4, 1.8, 2.2, 0.8, 1, 1, 0.9, 0.8, 1.6], head: ['No.', 'Area – room', 'Waste / chemical', 'Code', 'PCL / CCO', 'Quantity', 'Container', 'Labeled', 'Storage / remarks'],
+    rows: ent.map(({ r, e }, i) => [String(i + 1), `${shortName(r.visitTitle)} – ${r.name}`, e.waste, e.code, e.flag, e.qty, e.container, C(e.label, { red: e.label === 'No' }), [e.storage, e.since, e.remarks].filter(Boolean).join('; ')]) });
+  if (!ent.length) B.push({ t: 'p', text: 'No hazardous waste or chemical entries recorded yet.' });
+  B.push({ t: 'p', i: true, size: 8, text: 'Use this register to prepare the hazardous waste generator registration and the hazardous waste section of the Self-Monitoring Report, and to plan pick-up by a DENR-registered transporter and TSD facility.' });
+  B.push({ t: 'sigs', items: [{ label: 'Prepared by:', name: PCO[0], pos: PCO[1] }, { label: 'Noted by:', name: CD[0], pos: CD[1] }] });
+  return { title: 'Hazardous Waste and Chemical Register', no: 'HW Register', file: 'LIMPYO_Walk_HW_Register', blocks: B };
+}
+
+// ---------- map of GPS points (drawn offline)
+async function mapImage(rooms, photos, title) {
+  const pts = [];
+  rooms.forEach(r => {
+    photos.filter(p => p.roomId === r.id && p.lat != null && !String(p.item).startsWith('after:')).forEach(p => { const it = itemsOf(r).find(i => i.id === p.item), res = it ? resultOf(it, r.ans[it.id]) : ''; pts.push({ lat: p.lat, lon: p.lon, k: 'p', bad: p.finding !== 'OK' || (res && res !== 'ok' && res !== 'na'), lab: `P-${pad(p.no)}`, room: r.name }); });
+    r.wq.forEach((e, i) => { if (e.lat != null) pts.push({ lat: e.lat, lon: e.lon, k: 'w', lab: e.label || `OF-${i + 1}`, room: r.name }); });
+  });
+  if (!pts.length) return null;
+  const W = 1600, H = 1150, M = 90, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  let la0 = Math.min(...pts.map(p => p.lat)), la1 = Math.max(...pts.map(p => p.lat)), lo0 = Math.min(...pts.map(p => p.lon)), lo1 = Math.max(...pts.map(p => p.lon));
+  const kx = Math.cos((la0 + la1) / 2 * Math.PI / 180), padD = 0.0004;
+  if (la1 - la0 < padD) { la0 -= padD; la1 += padD; } if (lo1 - lo0 < padD) { lo0 -= padD; lo1 += padD; }
+  const sx = (W - 2 * M - 260) / ((lo1 - lo0) * kx), sy = (H - 2 * M - 60) / (la1 - la0), sc = Math.min(sx, sy);
+  const X = lo => M + (lo - lo0) * kx * sc, Y = la => H - M - (la - la0) * sc;
+  g.fillStyle = '#f7faf8'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#dfe8e4'; g.lineWidth = 1; for (let i = 0; i <= 10; i++) { const x = M + i * (W - 2 * M - 260) / 10, y = M + 40 + i * (H - 2 * M - 40) / 10; g.beginPath(); g.moveTo(x, M + 40); g.lineTo(x, H - M); g.stroke(); g.beginPath(); g.moveTo(M, y); g.lineTo(W - M - 260, y); g.stroke(); }
+  g.fillStyle = '#152521'; g.font = '700 34px Arial'; g.fillText('Location map of inspection points', M, 58); g.font = '22px Arial'; g.fillStyle = '#5d6f6a'; g.fillText(String(title).slice(0, 90), M, 88);
+  const placed = [];
+  pts.forEach(p => {
+    const x = X(p.lon), y = Y(p.lat);
+    if (p.k === 'w') { g.fillStyle = '#1565c0'; g.beginPath(); g.moveTo(x, y - 13); g.lineTo(x + 12, y + 9); g.lineTo(x - 12, y + 9); g.closePath(); g.fill(); }
+    else { g.fillStyle = p.bad ? '#b42318' : '#0b5d4b'; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); }
+    let ly = y - 16; while (placed.some(q => Math.abs(q[0] - x) < 70 && Math.abs(q[1] - ly) < 22)) ly -= 22; placed.push([x, ly]);
+    g.font = '600 19px Arial'; g.fillStyle = '#152521'; g.fillText(p.lab, x + 13, ly);
+  });
+  // legend, north arrow, scale
+  const lx = W - M - 230; g.fillStyle = '#fff'; g.strokeStyle = '#c9d8d1'; g.lineWidth = 2; g.fillRect(lx, M + 40, 230, 175); g.strokeRect(lx, M + 40, 230, 175);
+  g.fillStyle = '#152521'; g.font = '700 22px Arial'; g.fillText('Legend', lx + 16, M + 76);
+  const leg = [['#0b5d4b', 'Photo, compliant', 0], ['#b42318', 'Photo, finding', 0], ['#1565c0', 'Drain / outfall', 1]];
+  leg.forEach(([col, t, tri], i) => { const yy = M + 112 + i * 40; g.fillStyle = col; if (tri) { g.beginPath(); g.moveTo(lx + 28, yy - 12); g.lineTo(lx + 39, yy + 8); g.lineTo(lx + 17, yy + 8); g.closePath(); g.fill(); } else { g.beginPath(); g.arc(lx + 28, yy, 9, 0, 7); g.fill(); } g.fillStyle = '#152521'; g.font = '19px Arial'; g.fillText(t, lx + 50, yy + 6); });
+  const ax = lx + 115, ay = M + 360; g.fillStyle = '#152521'; g.beginPath(); g.moveTo(ax, ay - 70); g.lineTo(ax + 16, ay - 30); g.lineTo(ax, ay - 40); g.lineTo(ax - 16, ay - 30); g.closePath(); g.fill(); g.font = '700 24px Arial'; g.fillText('N', ax - 8, ay - 76 + 2);
+  const mpp = 1 / sc * 111320; const nice = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(v => v / mpp > 120) || 1000, bl = nice / mpp;
+  g.fillStyle = '#152521'; g.fillRect(M, H - 48, bl, 8); g.font = '19px Arial'; g.fillText(`0`, M - 4, H - 56); g.fillText(`${nice} m`, M + bl - 20, H - 56);
+  g.fillStyle = '#5d6f6a'; g.font = '17px Arial'; g.fillText(`${pts.length} points · GPS from phone, WGS 84 · drawn by LIMPYO Walk`, M + bl + 40, H - 42);
+  const url = c.toDataURL('image/jpeg', 0.9), bin = atob(url.split(',')[1]), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { bytes, w: W, h: H };
+}
+
+// ---------- Excel export (SpreadsheetML written by hand)
+async function exportExcel() {
+  const rooms = (await all('rooms')).map(normRoom), photos = await all('photos'), visits = await allVisits();
+  const vt = r => visits.find(v => v.id === r.visitId)?.title || r.visitTitle;
+  const sheets = [
+    ['Rooms', ['Area', 'Room', 'Type', 'In-charge', 'Started', 'Status', 'Recorded by'], rooms.map(r => [vt(r), r.name, typeName(r), r.info.incharge, r.started, r.status, r.by])],
+    ['Checklist', ['Area', 'Room', 'No.', 'Item', 'Answer', 'Count', 'Harm seen', 'Notes', 'Result', 'Legal basis'], rooms.flatMap(r => itemsOf(r).map((it, i) => { const a = r.ans[it.id] || {}, res = resultOf(it, a);
+      return [vt(r), r.name, i + 1, it.q, a.o == null ? '' : a.o === -1 ? 'Not applicable' : it.opts[a.o][0], a.count ? Number(a.count) : '', a.harm ? 'Yes' : '', a.note, !res ? '' : res === 'ok' ? 'Compliant' : res === 'na' ? 'N/A' : SEV[res].name, it.law]; }))],
+    ['Findings', ['Area', 'Room', 'Finding', 'Level', 'Legal basis', 'Recommended action', 'Action taken', 'Follow-up form', 'Due', 'Status', 'Follow-up note'], rooms.flatMap(r => autoFindings(r).map(f => [vt(r), r.name, f.text, SEV[f.sev].name, f.law, f.reco, f.action, f.follow, dueOf(r, f.sev) || 'Next inspection', statusTxt(f.status), fuOf(r, f.key).note]))],
+    ['Hazardous waste', ['Area', 'Room', 'Waste / chemical', 'Code', 'PCL / CCO', 'Quantity', 'Container', 'Labeled', 'Storage', 'Since', 'Remarks'], rooms.flatMap(r => r.hw.map(e => [vt(r), r.name, e.waste, e.code, e.flag, e.qty, e.container, e.label, e.storage, e.since, e.remarks]))],
+    ['Drains', ['Area', 'Room', 'ID', 'Type', 'Discharges to', 'Color', 'Odor', 'Oil sheen', 'Foam / solids', 'Flowing', 'Latitude', 'Longitude', 'Accuracy (m)', 'Remarks'], rooms.flatMap(r => r.wq.map(e => [vt(r), r.name, e.label, e.kind, e.receives, e.color, e.odor, e.sheen, e.foam, e.flow, e.lat ?? '', e.lon ?? '', e.acc != null ? Math.round(e.acc) : '', e.remarks]))],
+    ['Air sources', ['Area', 'Room', 'Source', 'Capacity', 'Fuel', 'Hours', 'Smoke', 'Control device', 'Remarks'], rooms.flatMap(r => r.air.map(e => [vt(r), r.name, e.source, e.capacity, e.fuel, e.hours, e.smoke, e.control, e.remarks]))],
+    ['Photos', ['Area', 'Room', 'Photo', 'File name', 'Date and time', 'Latitude', 'Longitude', 'Accuracy (m)', 'What it shows', 'Facing', 'Finding', 'Item'], photos.map(p => { const r = rooms.find(z => z.id === p.roomId); if (!r) return null; const it = itemsOf(r).find(i => i.id === String(p.item).replace('after:', ''));
+      return [vt(r), r.name, 'P-' + pad(p.no), photoName(r, p), p.ts, p.lat ?? '', p.lon ?? '', p.acc != null ? Math.round(p.acc) : '', p.caption, p.facing, p.finding, (String(p.item).startsWith('after:') ? 'AFTER – ' : '') + (it?.q || '')]; }).filter(Boolean)]
+  ];
+  const col = n => { let s = ''; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const cell = (v, ref, st) => v === '' || v == null ? '' : typeof v === 'number' ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${X(v)}</t></is></c>`;
+  const sheetXml = (head, rows) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${head.map((h, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.min(60, Math.max(12, h.length + 4, ...rows.slice(0, 200).map(r => String(r[i] ?? '').length * 0.9)))}" customWidth="1"/>`).join('')}</cols><sheetData>`
+    + `<row r="1">${head.map((h, i) => cell(h, col(i) + 1, ' s="1"')).join('')}</row>` + rows.map((r, ri) => `<row r="${ri + 2}">${r.map((v, i) => cell(v, col(i) + (ri + 2), ' s="2"')).join('')}</row>`).join('') + `</sheetData><autoFilter ref="A1:${col(head.length - 1)}${rows.length + 1}"/></worksheet>`;
+  const files = [
+    { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>` },
+    { name: '_rels/.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${X(s[0])}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${sheets.map((s, i) => s[2].length ? `` : '').join('')}<definedNames>${sheets.map((s, i) => `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${X(s[0])}'!$A$1:$${col(s[1].length - 1)}$${s[2].length + 1}</definedName>`).join('')}</definedNames></workbook>` },
+    { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name: 'xl/styles.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B5D4B"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFC9D8D1"/></left><right style="thin"><color rgb="FFC9D8D1"/></right><top style="thin"><color rgb="FFC9D8D1"/></top><bottom style="thin"><color rgb="FFC9D8D1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
+    ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(s[1], s[2]) }))
+  ];
+  return new Blob([await makeZip(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
 async function buildReport(visitId, kind) { await runBuild(() => visitModel(visitId), kind); }
 async function buildSummary(kind) { await runBuild(summaryModel, kind); }
 async function runBuild(fn, kind) {
@@ -1181,6 +1461,9 @@ async function renderPDF(M) {
         if (++col === cols) { col = 0; y -= bh + 30; }
       }
       if (col) y -= bh + 30;
+    } else if (b.t === 'img') {
+      const im = await doc.embedJpg(b.bytes), w = CW, h = CW * b.h / b.w; need(h + 26);
+      page.drawImage(im, { x: Mg, y: y - h, width: w, height: h }); y -= h + 4; para(b.cap || '', { size: 7.8, italic: true, color: MUTE });
     } else if (b.t === 'sigs') {
       const half = CW / 2; need(Math.min(600, Math.ceil(b.items.length / 2) * 98 + 10));
       for (let i = 0; i < b.items.length; i += 2) {
@@ -1246,6 +1529,8 @@ async function renderDOCX(M) {
         }).join('')}</w:tr>`);
       }
       body.push(`<w:tbl><w:tblPr><w:tblW w:w="${cw * 2}" w:type="dxa"/>${NOB}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="${cw}"/><w:gridCol w:w="${cw}"/></w:tblGrid>${rowsX.join('')}</w:tbl>`, P(''));
+    } else if (b.t === 'img') {
+      const id = addImg(b.bytes, rels); body.push(P(`<w:r>${drawing(id, CW, CW * b.h / b.w)}</w:r>`, { jc: 'center', after: 40 }), P(run(b.cap || '', { i: true, sz: 15, color: MUTE }), { after: 100 }));
     } else if (b.t === 'sigs') {
       const cw = Math.floor(CW / 2), rr = [];
       for (let i = 0; i < b.items.length; i += 2) { const kp = i + 2 < b.items.length; rr.push(`<w:tr><w:trPr><w:cantSplit/></w:trPr>${[0, 1].map(j => { const s = b.items[i + j];
