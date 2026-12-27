@@ -72,20 +72,20 @@ const LAWS = [
 
 // Schedule from Memo PCO-2026-003
 const VISITS = [
-  { id: 'v01', date: '2027-01-06', time: '8:00 – 9:00 AM', title: 'Administration Office and records / supply storage', head: 'Mrs. Emmylou A. Tabotabo, Administrative Officer V', sec: [], rooms: ['Administration Office', 'Records storage', 'Supply storage'] },
-  { id: 'v02', date: '2027-01-06', time: '9:00 – 10:30 AM', title: 'Campus Maintenance Office, shop, and fuel / generator area', head: 'Engr. Servando B. Uy III, OIC Chairperson, Campus Maintenance Department', sec: ['lab', 'genset', 'waste'], rooms: ['Maintenance Office', 'Maintenance shop', 'Fuel storage', 'Generator set'] },
-  { id: 'v03', date: '2027-01-06', time: '10:30 – 11:15 AM', title: 'Campus Clinic', head: 'Mr. Napthali B. Tanjusay, Campus Nurse', sec: ['clinic'], rooms: ['Clinic'] },
-  { id: 'v04', date: '2027-01-06', time: '11:15 AM – 12:00 NN', title: 'Library', head: 'Dr. Lorenel D. Gako, College Librarian', sec: [], rooms: ['Library'] },
-  { id: 'v05', date: '2027-01-06', time: '1:00 – 2:00 PM', title: 'Canteen (kitchen, storage, grease trap)', head: 'Mrs. Akie C. Birao, Manager, Hometel and Canteen', sec: ['canteen'], rooms: ['Canteen kitchen', 'Canteen storage', 'Dining area'] },
-  { id: 'v06', date: '2027-01-06', time: '2:00 – 3:00 PM', title: 'Hometel (rooms, kitchen, laundry)', head: 'Mrs. Akie C. Birao, Manager, Hometel and Canteen', sec: ['hometel'], rooms: ['Hometel rooms', 'Hometel kitchen', 'Laundry area'] },
-  { id: 'v07', date: '2027-01-06', time: '3:00 – 4:00 PM', title: 'Food Innovation Center', head: 'Mrs. Vicel B. Albaño, Director, Food Innovation Center', sec: ['lab', 'canteen'], rooms: ['Processing area', 'Storage'] },
-  { id: 'v08', date: '2027-01-06', time: '4:00 – 5:00 PM', title: 'SSF-FabLab', head: 'Mr. Siegfried D. Mendoza, Director, SSF-FabLab', sec: ['lab'], rooms: ['FabLab'] },
-  { id: 'v09', date: '2027-01-07', time: '8:00 AM – 12:00 NN', title: 'College of Technology laboratories and shops', head: 'Engr. Fernando N. Mangubat Jr., Dean, College of Technology', sec: ['lab'], rooms: ['Shop', 'Laboratory', 'Stockroom'] },
-  { id: 'v10', date: '2027-01-07', time: '1:00 – 3:30 PM', title: 'College of Arts and Sciences laboratories', head: 'Dr. Lanny Merryl N. Gallarde, Dean, College of Arts and Sciences', sec: ['lab'], rooms: ['Chemistry Laboratory', 'Biology Laboratory', 'Physics Laboratory', 'Stockroom'] },
-  { id: 'v11', date: '2027-01-07', time: '3:30 – 5:00 PM', title: 'BSHM laboratories (kitchens, bar, housekeeping)', head: 'Dr. Ronald M. Dela Cruz, Chairperson, BS Hospitality Management', sec: ['lab', 'canteen'], rooms: ['Kitchen laboratory', 'Bar', 'Housekeeping laboratory'] },
-  { id: 'v12', date: '2027-01-11', time: '8:00 AM – 12:00 NN', title: 'College of Agriculture laboratories, farm, and agricultural chemical storage', head: 'Dr. Melanie L. Tecson, Dean, College of Agriculture', sec: ['lab', 'waste'], rooms: ['Laboratory', 'Agricultural chemical storage', 'Farm area', 'Livestock area'] },
-  { id: 'v13', date: '2027-01-11', time: '1:00 – 5:00 PM', title: 'College of Engineering laboratories and shops', head: 'Engr. Alden Q. Gabuya Jr., Dean, College of Engineering', sec: ['lab'], rooms: ['Construction Materials Testing Laboratory', 'Geotechnical Laboratory', 'Hydraulics Laboratory', 'Surveying Laboratory'] },
-  { id: 'v14', date: '2027-01-12', time: '8:00 – 10:30 AM', title: 'College of Education laboratories and shops', head: 'Dr. Adelliosa G. Menchavez, Dean, College of Education', sec: ['lab'], rooms: ['Laboratory', 'Shop', 'Stockroom'] }
+  { id: 'v01', date: '2027-01-06', time: '8:00 – 9:00 AM', title: 'Administration Office and records / supply storage', head: 'Mrs. Emmylou A. Tabotabo, Administrative Officer V', sec: [], rooms: [] },
+  { id: 'v02', date: '2027-01-06', time: '9:00 – 10:30 AM', title: 'Campus Maintenance Office, shop, and fuel / generator area', head: 'Engr. Servando B. Uy III, OIC Chairperson, Campus Maintenance Department', sec: ['lab', 'genset', 'waste'], rooms: [] },
+  { id: 'v03', date: '2027-01-06', time: '10:30 – 11:15 AM', title: 'Campus Clinic', head: 'Mr. Napthali B. Tanjusay, Campus Nurse', sec: ['clinic'], rooms: [] },
+  { id: 'v04', date: '2027-01-06', time: '11:15 AM – 12:00 NN', title: 'Library', head: 'Dr. Lorenel D. Gako, College Librarian', sec: [], rooms: [] },
+  { id: 'v05', date: '2027-01-06', time: '1:00 – 2:00 PM', title: 'Canteen (kitchen, storage, grease trap)', head: 'Mrs. Akie C. Birao, Manager, Hometel and Canteen', sec: ['canteen'], rooms: [] },
+  { id: 'v06', date: '2027-01-06', time: '2:00 – 3:00 PM', title: 'Hometel (rooms, kitchen, laundry)', head: 'Mrs. Akie C. Birao, Manager, Hometel and Canteen', sec: ['hometel'], rooms: [] },
+  { id: 'v07', date: '2027-01-06', time: '3:00 – 4:00 PM', title: 'Food Innovation Center', head: 'Mrs. Vicel B. Albaño, Director, Food Innovation Center', sec: ['lab', 'canteen'], rooms: [] },
+  { id: 'v08', date: '2027-01-06', time: '4:00 – 5:00 PM', title: 'SSF-FabLab', head: 'Mr. Siegfried D. Mendoza, Director, SSF-FabLab', sec: ['lab'], rooms: [] },
+  { id: 'v09', date: '2027-01-07', time: '8:00 AM – 12:00 NN', title: 'College of Technology laboratories and shops', head: 'Engr. Fernando N. Mangubat Jr., Dean, College of Technology', sec: ['lab'], rooms: [] },
+  { id: 'v10', date: '2027-01-07', time: '1:00 – 3:30 PM', title: 'College of Arts and Sciences laboratories', head: 'Dr. Lanny Merryl N. Gallarde, Dean, College of Arts and Sciences', sec: ['lab'], rooms: [] },
+  { id: 'v11', date: '2027-01-07', time: '3:30 – 5:00 PM', title: 'BSHM laboratories (kitchens, bar, housekeeping)', head: 'Dr. Ronald M. Dela Cruz, Chairperson, BS Hospitality Management', sec: ['lab', 'canteen'], rooms: [] },
+  { id: 'v12', date: '2027-01-11', time: '8:00 AM – 12:00 NN', title: 'College of Agriculture laboratories, farm, and agricultural chemical storage', head: 'Dr. Melanie L. Tecson, Dean, College of Agriculture', sec: ['lab', 'waste'], rooms: [] },
+  { id: 'v13', date: '2027-01-11', time: '1:00 – 5:00 PM', title: 'College of Engineering laboratories and shops', head: 'Engr. Alden Q. Gabuya Jr., Dean, College of Engineering', sec: ['lab'], rooms: [] },
+  { id: 'v14', date: '2027-01-12', time: '8:00 – 10:30 AM', title: 'College of Education laboratories and shops', head: 'Dr. Adelliosa G. Menchavez, Dean, College of Education', sec: ['lab'], rooms: [] }
 ];
 const DAYS = [['2027-01-06', 'Jan 6'], ['2027-01-07', 'Jan 7'], ['2027-01-11', 'Jan 11'], ['2027-01-12', 'Jan 12'], ['other', 'Other areas']];
 const PCO = ['JOENIFER JR. L. MONTEBON, R.C.E., S.O.2', 'Pollution Control Officer'];
@@ -330,7 +330,7 @@ async function renderVisit(v) {
       const n = photos.filter(p => p.roomId === r.id).length, iss = r.issues.length, a = answered(r);
       return `<button class="visit" data-r="${r.id}"><b>${esc(r.name)}</b><span class="muted">${a.done}/${a.total} checked · ${n} photo${n === 1 ? '' : 's'} · ${r.hw.length} HW · ${r.wq.length} drains · ${r.air.length} air</span>
       <div class="row" style="margin-top:8px">${r.status === 'done' ? '<span class="pill ok">Done</span>' : '<span class="pill amber">In progress</span>'}${iss ? `<span class="pill red">${iss} finding${iss > 1 ? 's' : ''}</span>` : ''}</div></button>`;
-    }).join('') || '<div class="empty">The list is empty. Add the labs and shops below.</div>'}
+    }).join('') || '<div class="empty">No labs, shops, or rooms entered yet. Tap <b>Edit list</b> to type all of them at once, or <b>+ Add a room</b> to add one.</div>'}
     ${extra.map(r => `<button class="visit" data-r="${r.id}"><b>${esc(r.name)}</b><span class="muted">Not in the list · ${r.issues.length} finding(s)</span></button>`).join('')}
     <div class="row" style="margin-bottom:12px"><button class="btn ghost grow" id="editList">Edit list (${list.length})</button><button class="btn light grow" id="addOne">+ Add a room</button></div>
     <div class="card">
