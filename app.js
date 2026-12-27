@@ -611,12 +611,24 @@ function confirmSheet(msg, yes) {
   sheet(`<p style="font-size:17px;margin-top:0">${esc(msg)}</p><div class="row"><button class="btn ghost grow" data-close>Cancel</button><button class="btn red grow" id="cyes">Yes</button></div>`,
     () => $('cyes').onclick = async () => { closeSheet(); await yes(); });
 }
+const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+async function saveNative(name, blob, share) {
+  const Pl = window.Capacitor.Plugins, b64 = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+  let uri = null;
+  try { uri = (await Pl.Filesystem.writeFile({ path: 'LIMPYO Walk/' + name, data: b64, directory: 'DOCUMENTS', recursive: true })).uri; toast('Saved to Documents/LIMPYO Walk: ' + name, 3500); }
+  catch (e) { uri = (await Pl.Filesystem.writeFile({ path: name, data: b64, directory: 'CACHE' })).uri; }
+  if (share) { try { await Pl.Share.share({ title: name, files: [uri], dialogTitle: name }); } catch (e) { } }
+}
 async function shareOrDownload(files) {
+  if (NATIVE && window.Capacitor.Plugins?.Filesystem) { for (const f of files) await saveNative(f.name, f, true); return; }
   try { if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: files[0].name }); return; } }
   catch (e) { if (e.name === 'AbortError') return; }
   for (const f of files) dl(f, f.name);
 }
-function dl(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+function dl(blob, name) {
+  if (NATIVE && window.Capacitor.Plugins?.Filesystem) { saveNative(name, blob, false).catch(() => toast('Could not save the file')); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
 function saveFile(blob, name) {
   sheet(`<h2 class="sec" style="margin-top:0">${esc(name)}</h2><p class="muted">${(blob.size / 1048576).toFixed(2)} MB</p>
     <div class="row"><button class="btn ghost grow" id="fdl">Download</button><button class="btn grow" id="fsh">Share…</button></div>
@@ -1041,7 +1053,7 @@ $('restoreFile').addEventListener('change', e => e.target.files[0] && restore(e.
 (async () => {
   try { DB = await openDB(); } catch (e) { $('view').innerHTML = `<div class="card">This browser blocked storage, so the app cannot save records. Open it in Chrome (not a private tab). ${esc(e.message)}</div>`; return; }
   try { await navigator.storage?.persist?.(); } catch { }
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !NATIVE) navigator.serviceWorker.register('sw.js').catch(() => { });
   go('home');
 })();
 }
