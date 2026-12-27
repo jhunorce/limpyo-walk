@@ -59,7 +59,7 @@ const SHEET_B = {
 // Items where "Yes" is the problem.
 const YES_IS_BAD = new Set(['A3', 'C9', 'D10', 'D11', 'D12', 'lab3', 'lab5', 'lab6', 'waste2', 'waste3', 'genset3']);
 const HWLIST = [["Hydrochloric acid (muriatic acid)", "B202", "", ""], ["Sulfuric acid (incl. battery acid)", "B201", "", ""], ["Nitric acid", "B203", "", ""], ["Phosphoric acid", "B204", "", ""], ["Hydrofluoric acid", "B205", "", ""], ["Acetic acid, glacial", "B208", "", ""], ["Other acids (citric, oxalic, etc.)", "B299", "", ""], ["Sodium hydroxide (caustic soda, lye)", "C301", "", ""], ["Potassium hydroxide", "C302", "", ""], ["Ammonium hydroxide (ammonia solution)", "C304", "", ""], ["Lime (quicklime, hydrated lime)", "C305", "", ""], ["Alkaline cleaners and degreasers (water-based)", "C303", "", ""], ["Ethanol / denatured alcohol", "G704", "", ""], ["Methanol", "G704", "", ""], ["Isopropyl alcohol", "G704", "", ""], ["Acetone", "G704", "", ""], ["Hexane", "G704", "", ""], ["Toluene", "G704", "", ""], ["Xylene", "G704", "", ""], ["Benzene", "G704", "PCL", ""], ["Chloroform", "G703", "PCL", ""], ["Carbon tetrachloride", "L403", "PCL", "ODS"], ["Trichloroethylene / other chlorinated solvents", "G703", "", ""], ["Paint thinner / lacquer thinner", "G704", "", ""], ["Kerosene", "G704", "", ""], ["Gasoline", "G704", "", ""], ["Diesel fuel", "I101", "", ""], ["Hydrogen peroxide (above 8%)", "E501", "", ""], ["Potassium permanganate", "E501", "", ""], ["Hypochlorites (bleach, calcium hypochlorite)", "E501", "", ""], ["Nitrates (ammonium, potassium, sodium nitrate)", "E501", "", ""], ["Reactive metals (sodium, potassium, calcium metal)", "E599", "", ""], ["Picric acid and other unstable chemicals", "E503", "", ""], ["Silver nitrate and other silver salts", "D499", "", ""], ["Copper sulfate and other copper salts", "D499", "", ""], ["Potassium dichromate / chromium (VI) compounds", "D405", "PCL", ""], ["Lead compounds (lead nitrate, lead acetate, litharge)", "D406", "", "Lead"], ["Cadmium compounds", "D404", "PCL", ""], ["Arsenic compounds", "D402", "PCL", ""], ["Barium compounds (barium chloride, nitrate)", "D403", "", ""], ["Mercury, mercury compounds and devices (thermometers, manometers, barometers)", "D407", "", "Mercury"], ["Cyanide compounds (sodium / potassium cyanide)", "A101", "", "Cyanide"], ["Formaldehyde / formalin", "L401", "PCL", ""], ["Phenol", "L401", "", ""], ["Indicators, stains and dyes (phenolphthalein, crystal violet, methylene blue)", "F699", "", ""], ["Sodium hexametaphosphate (dispersing agent)", "D499", "", ""], ["Used engine, gear, transmission and hydraulic oil", "I101", "", ""], ["Grease", "I101", "", ""], ["Oil-soaked rags, oil filters and absorbents", "I104", "", ""], ["Brake fluid", "G704", "", ""], ["Engine coolant / antifreeze (ethylene glycol)", "L401", "", ""], ["Used cooking oil", "I102", "", ""], ["Grease-trap waste", "H802", "", ""], ["Transformer oil, old capacitors and ballasts (possible PCB)", "L404", "", "PCB"], ["Solvent-based paint, enamel, primer, spray paint", "F601", "", ""], ["Water-based (latex) paint", "F699", "", ""], ["Epoxy and polyester resins and hardeners", "F604", "", ""], ["Contact cement, rubber cement and solvent adhesives", "F604", "", ""], ["Textile dyes, fabric paints and bleaching agents", "F699", "", ""], ["Printer ink and toner cartridges", "F603", "", ""], ["Asphalt / bitumen and emulsions", "F699", "", ""], ["Wood preservatives and treated-wood chemicals", "M504", "", ""], ["Asbestos-containing materials (old gaskets, board, insulation)", "M502", "", "Asbestos"], ["Insecticides", "M504", "", ""], ["Herbicides (e.g., glyphosate, paraquat)", "M504", "", ""], ["Fungicides", "M504", "", ""], ["Rodenticides", "M504", "", ""], ["Veterinary drugs and vaccines (expired)", "M503", "", ""], ["Disinfectants (quaternary ammonium, iodine, phenolic)", "C399", "", ""], ["Inorganic fertilizers (urea, complete, ammonium sulfate)", "", "", ""], ["Compressed gases (oxygen, acetylene, LPG, CO₂, nitrogen)", "", "", ""], ["Refrigerants (R-22, R-134a, R-410A)", "L403", "", "ODS"], ["Lead-acid batteries", "D406", "", "Lead"], ["Dry cells and rechargeable batteries (Ni-Cd, Li-ion)", "D404 / M507", "", ""], ["Fluorescent and other mercury-containing lamps", "D407", "", "Mercury"], ["Solder, solder dross and flux", "D406", "", "Lead"], ["PCB-etching chemicals (ferric chloride)", "D499", "", ""], ["E-waste (circuit boards, monitors, computers)", "M506", "", ""], ["Empty chemical containers (not decontaminated)", "J201", "", ""], ["Sharps and infectious / pathological health-care waste", "M501", "", ""], ["Expired medicines and pharmaceuticals", "M503", "", ""]];
-const CLASS = ['Observation', 'Minor', 'Major'];
+const CLASS = ['Observation', 'Minor', 'Major', 'Critical'];
 const LAWS = [
   ['PD 1586', 'Philippine Environmental Impact Statement System'],
   ['RA 9003', 'Ecological Solid Waste Management Act of 2000'],
@@ -164,7 +164,7 @@ async function getMeta(v) {
   return Object.assign({ id: v.id, date: v.date && v.date !== 'other' ? v.date : '', timeIn: '', timeOut: '', headName: hn, headPos: hp, incharge: '', present: '', purpose: DEFAULT_PURPOSE, recs: '', rating: '' }, m);
 }
 function normRoom(r) {
-  r.a = r.a || {}; r.b = r.b || {}; r.issues = r.issues || []; r.hw = r.hw || []; r.wq = r.wq || []; r.air = r.air || []; r.bins = r.bins || {}; r.info = r.info || {};
+  r.ans = r.ans || {}; r.fx = r.fx || {}; r.a = r.a || {}; r.b = r.b || {}; r.issues = r.issues || []; r.hw = r.hw || []; r.wq = r.wq || []; r.air = r.air || []; r.bins = r.bins || {}; r.info = r.info || {};
   return r;
 }
 
@@ -188,6 +188,233 @@ function gpsChip() {
 }
 function paintGPS() { const c = $('gpsChip'); if (c) c.outerHTML = gpsChip(); }
 
+// ------------------------------------------------------------------ area types and tailored checklists
+// Result codes: ok = compliant · O = Observation · m = Minor · M = Major · C = Critical
+// Severity matrix (fixed rule per item; one level higher when harm or an active release is seen)
+const SEV = {
+  O: { name: 'Observation', due: 0, act: 'Record for the baseline; improve at the next opportunity.' },
+  m: { name: 'Minor', due: 30, act: 'Correct within 30 days; the unit acts on its own; FORM 12 may be issued.' },
+  M: { name: 'Major', due: 7, act: 'Correct within 7 days; FORM 12 issued; PCO verifies on site.' },
+  C: { name: 'Critical', due: 1, act: 'Stop the activity and contain it now; FORM 13 within 24 hours; report to DENR-EMB within 24 hours if reportable (DAO 2014-02); FORM 23 if harm occurred.' }
+};
+const SEV_ORDER = ['ok', 'O', 'm', 'M', 'C'];
+const MATRIX = [
+  ['Critical', 'Immediate danger to people or the environment: an active spill, leak, or discharge of chemicals, oil, or hazardous waste; fire or explosion hazard (e.g., LPG leak); exposed sharps or broken mercury where people pass; open burning of hazardous waste.', 'Immediately; within 24 hours'],
+  ['Major', 'Probable violation of a law or DENR rule, or a likely risk of harm: hazardous waste mixed with ordinary trash or unlabeled; chemicals or used oil poured into drains; open burning or dumping; incompatible chemicals stored together; exits blocked; unsecured gas cylinders.', 'Within 7 days'],
+  ['Minor', 'A LIMPYO or legal requirement not met, with low risk and correctable by the unit: no segregated bins, unlabeled bins, mixed recyclables, no SDS, missing spill kit or extinguisher, uncleaned grease trap.', 'Within 30 days'],
+  ['Observation', 'Good-practice gap or baseline information, with no requirement breached: single-use plastics in use, lights left on, records not yet kept, items to monitor.', 'Next inspection'],
+  ['Escalation', 'Any item goes one level higher (up to Critical) when harm or an active release is observed at the time of inspection.', '']
+];
+// option helpers: [label, result]
+const YES = r => [['Yes', 'ok'], ['No', r]];
+const NOY = r => [['No', 'ok'], ['Yes', r]];
+const BINS_O = [['Segregated set present (biodegradable, recyclable, residual)', 'ok'], ['Bins present but not a segregated set', 'm'], ['No bins', 'm']];
+const LABEL_O = [['All labeled / color-coded', 'ok'], ['Some labeled', 'O'], ['None labeled', 'm']];
+const SEG_O = [['Segregated correctly', 'ok'], ['Some mixing', 'O'], ['Mixed', 'm']];
+const EXT_O = [['Present and charged', 'ok'], ['Expired or not charged', 'm'], ['None', 'm']];
+const EXIT_O = [['Clear', 'ok'], ['Partly obstructed', 'm'], ['Blocked', 'M']];
+const SPEC_O = [['None found', 'ok'], ['Kept apart and labeled', 'O'], ['Kept apart, not labeled', 'm'], ['Mixed with ordinary trash', 'M']];
+// item: [id, what to check, what to look for, options, legal basis, photo ('req' always, 'find' if a finding), count label, recommended action]
+const I = (id, q, look, opts, law, photo = 'find', count = '', reco = '') => ({ id, q, look, opts, law, photo, count, reco });
+const COMMON_BINS = p => [
+  I(p + 'bin', 'Waste bins', 'Count the bins. Is there a set for biodegradable, recyclable, and residual waste?', BINS_O, 'RA 9003 Sec. 21; LIMPYO', 'req', 'Number of bins', 'Provide a segregated set of bins (biodegradable, recyclable, residual) with lids.'),
+  I(p + 'lab', 'Bin labels and colors', 'Are the bins labeled or color-coded (green, blue, black, red)?', LABEL_O, 'RA 9003 Sec. 21; LIMPYO', 'find', '', 'Label and color-code all bins.'),
+  I(p + 'seg', 'Contents of bins', 'Look inside the bins. Is the waste in the right bin?', SEG_O, 'RA 9003 Sec. 21', 'req', '', 'Brief the staff and users on segregation; post the bin guide.'),
+  I(p + 'ovf', 'Bin condition', 'Are bins covered, clean, and not overflowing?', [['Good', 'ok'], ['Overflowing or uncovered', 'm']], 'RA 9003; PD 856', 'find', '', 'Empty bins on schedule; replace lids.')
+];
+const TYPES = {
+  office: { name: 'Office', icon: 'M4 20V6l8-3 8 3v14M9 20v-5h6v5', items: [
+    ...COMMON_BINS('of'),
+    I('ofspc', 'Special waste', 'Used batteries, ink or toner cartridges, busted lamps, old electronics.', SPEC_O, 'RA 6969; DAO 2013-22', 'find', '', 'Keep special waste in a labeled box and turn it over to the PCO.'),
+    I('ofppr', 'Paper reuse and recyclables', 'Is there a box for scratch paper or recyclables?', YES('O'), 'RA 9003 Sec. 21; LIMPYO', 'find', '', 'Set up a recyclables box.'),
+    I('ofchm', 'Cleaning chemicals', 'Alcohol, bleach, insecticide: labeled, closed, away from heat?', [['None kept', 'ok'], ['Labeled and stored properly', 'ok'], ['Unlabeled or open', 'm']], 'RA 6969; RA 11058', 'find', '', 'Label and close all chemical containers.'),
+    I('ofplc', 'Single-use plastics', 'Plastic cups, utensils, bottled water in use?', [['None seen', 'ok'], ['Some in use', 'O']], 'LIMPYO; REFILL Policy', 'find', '', 'Shift to reusable tumblers and utensils.'),
+    I('ofenr', 'Lights and equipment', 'Lights, aircon, and equipment off in unused rooms?', [['Off when not in use', 'ok'], ['Left on', 'O']], 'Last Out, Lights Out Policy', 'find', '', 'Apply Last Out, Lights Out.'),
+    I('ofold', 'Old or condemned equipment', 'Unused computers, furniture, or appliances stored?', [['None', 'ok'], ['Stored indoors', 'O'], ['Piled outdoors', 'm']], 'DAO 2013-22 (M506)', 'find', 'Number of items', 'List items for proper disposal through the Property Office.'),
+    I('ofext', 'Fire extinguisher', 'Present, charged, within reach?', EXT_O, 'RA 9514; RA 11058', 'find', '', 'Provide or recharge the fire extinguisher.'),
+    I('ofexi', 'Exits and walkways', 'Are doors and walkways free of boxes and furniture?', EXIT_O, 'RA 9514; RA 11058', 'find', '', 'Clear the exits now.')
+  ] },
+  classroom: { name: 'Classrooms (group)', group: true, icon: 'M3 5h18v11H3zM8 20h8M12 16v4', items: [
+    I('clbin', 'Rooms with segregated bins', 'Count the rooms in this floor or building that have a segregated set of bins.', [['All rooms', 'ok'], ['Some rooms', 'm'], ['No room', 'm']], 'RA 9003 Sec. 21; LIMPYO', 'req', 'Rooms with segregated bins', 'Provide segregated bins in every classroom or at each floor.'),
+    I('clseg', 'Contents of bins', 'Look inside the bins in a few rooms. Is the waste in the right bin?', SEG_O, 'RA 9003 Sec. 21', 'req', '', 'Brief the classes on segregation; post the bin guide.'),
+    I('cllit', 'Litter on floors and hallways', 'Paper, wrappers, plastic on floors, under chairs, in hallways.', [['Clean', 'ok'], ['Some litter', 'O'], ['Heavy litter', 'm']], 'RA 9003 Sec. 48; LIMPYO', 'req', '', 'Assign class cleaners; schedule daily clean-up.'),
+    I('clhall', 'Collection point', 'Is there a floor or hallway collection point with segregated bins?', YES('O'), 'RA 9003; LIMPYO', 'find', '', 'Set a hallway collection point.'),
+    I('clplc', 'Single-use plastics', 'Plastic bottles and cups left in rooms?', [['None seen', 'ok'], ['Some', 'O']], 'LIMPYO; REFILL Policy', 'find', '', 'Promote tumblers and the refill stations.'),
+    I('clenr', 'Lights and fans', 'Lights and fans off in empty rooms?', [['Off when empty', 'ok'], ['Left on', 'O']], 'Last Out, Lights Out Policy', 'find', 'Rooms with lights left on', 'Apply Last Out, Lights Out.'),
+    I('clold', 'Broken chairs and equipment', 'Broken chairs, old projectors, or appliances stored in rooms or halls?', [['None', 'ok'], ['Some stored', 'O'], ['Piled in halls or outdoors', 'm']], 'DAO 2013-22 (M506); RA 9514', 'find', '', 'Turn over condemned items to the Property Office.'),
+    I('clext', 'Fire extinguishers on the floor', 'At least one per floor, charged?', EXT_O, 'RA 9514', 'find', '', 'Provide or recharge the extinguishers.'),
+    I('clexi', 'Exits and stairways', 'Clear of chairs, boxes, and stored items?', EXIT_O, 'RA 9514; RA 11058', 'find', '', 'Clear the exits now.')
+  ] },
+  lab: { name: 'Laboratory', icon: 'M9 3h6M10 3v6L5 19a1 1 0 001 1h12a1 1 0 001-1l-5-10V3', items: [
+    ...COMMON_BINS('lb').slice(0, 3),
+    I('lbinv', 'Chemical inventory', 'Is a current list of chemicals kept, and does it match the shelves (FORM 22 / FORM 8)?', [['Up to date and matches', 'ok'], ['Kept but outdated', 'm'], ['None', 'm']], 'RA 6969; DAO 2005-27', 'req', 'Number of chemical containers (approx.)', 'Update the inventory (FORM 8) and FORM 22.'),
+    I('lblbl', 'Container labels', 'Are all chemical containers labeled with the name and hazard?', [['All labeled', 'ok'], ['Some unlabeled', 'm'], ['Many unlabeled', 'M']], 'RA 6969; DAO 2013-22', 'req', 'Unlabeled containers', 'Label every container; set aside unknowns for the PCO.'),
+    I('lbsds', 'Safety Data Sheets', 'SDS available for the chemicals kept?', [['Yes, for all', 'ok'], ['Some only', 'm'], ['None', 'm']], 'RA 6969; RA 11058', 'find', '', 'Print or download the SDS and keep them in a binder.'),
+    I('lbinc', 'Storage by compatibility', 'Acids apart from bases; oxidizers apart from flammables; flammables in a cabinet?', [['Separated properly', 'ok'], ['Partly mixed', 'm'], ['Incompatibles together', 'M']], 'DAO 2013-22; RA 11058', 'req', '', 'Rearrange by compatibility; store flammables in a cabinet.'),
+    I('lbexp', 'Expired or unknown chemicals', 'Old, expired, unlabeled, or unknown chemicals on shelves?', [['None', 'ok'], ['Some, set aside', 'm'], ['Mixed with stock', 'M']], 'DAO 2013-22', 'find', 'Containers', 'Set aside and list them for disposal through a DENR-registered TSD facility.'),
+    I('lbhwc', 'Waste chemical containers', 'Are waste chemicals collected in closed, labeled containers (waste name and code)?', [['Yes, labeled', 'ok'], ['Collected, not labeled', 'm'], ['No collection', 'M']], 'DAO 2013-22', 'req', 'Waste containers', 'Provide labeled waste containers per waste type.'),
+    I('lbsnk', 'Disposal into sink or drain', 'Ask and look: are chemicals, solvents, or stains poured into the sink?', [['No', 'ok'], ['Yes, sometimes', 'M'], ['Active discharge seen', 'C']], 'RA 9275 Sec. 27; DAO 2013-22', 'find', '', 'Stop sink disposal; collect waste chemicals in containers.'),
+    I('lbspl', 'Spill kit and emergency equipment', 'Spill kit, eyewash, fire extinguisher, PPE available?', [['Complete', 'ok'], ['Some missing', 'm'], ['None', 'm']], 'RA 11058; DAO 2013-22', 'find', '', 'Provide a spill kit and PPE; check the extinguisher.'),
+    I('lbhg', 'Mercury items', 'Mercury thermometers, manometers, or lamps?', [['None', 'ok'], ['Present, intact', 'O'], ['Broken or spilled', 'C']], 'CCO: DAO 2019-20', 'find', 'Items', 'Replace with mercury-free devices; store intact items for proper disposal.'),
+    I('lbhood', 'Fume hood and ventilation', 'Fume hood working; room ventilated?', [['Working', 'ok'], ['No hood needed', 'ok'], ['Not working', 'm']], 'RA 11058', 'find', '', 'Repair the fume hood.'),
+    I('lbgas', 'Gas cylinders', 'Cylinders chained or secured, capped, away from heat?', [['None', 'ok'], ['Secured', 'ok'], ['Not secured', 'M']], 'RA 11058; RA 9514', 'find', 'Cylinders', 'Chain the cylinders upright.'),
+    I('lbglass', 'Broken glass and sharps', 'A separate box for broken glass and sharps?', YES('m'), 'DAO 2013-22; RA 11058', 'find', '', 'Provide a puncture-proof container for broken glass.'),
+    I('lbleak', 'Leaks and stains', 'Stains, leaks, or residues on floors, benches, or shelves?', [['None', 'ok'], ['Old stains', 'O'], ['Fresh leak', 'm'], ['Active leak spreading', 'C']], 'RA 6969; DAO 2013-22', 'find', '', 'Clean up with the spill kit; find the source.'),
+    I('lbexi', 'Exits and walkways', 'Clear of boxes and equipment?', EXIT_O, 'RA 9514; RA 11058', 'find', '', 'Clear the exits now.')
+  ] },
+  shop: { name: 'Shop / workshop', icon: 'M14 6l4 4-8 8H6v-4zM14 6l2-2 4 4-2 2', items: [
+    ...COMMON_BINS('sh').slice(0, 3),
+    I('shuo', 'Used oil', 'Used engine or hydraulic oil collected in a closed, labeled container?', [['None generated', 'ok'], ['Collected and labeled', 'ok'], ['Collected, not labeled', 'm'], ['Poured or dumped', 'M']], 'DAO 2013-22 (I101); RA 9275', 'req', 'Liters (approx.)', 'Collect used oil in a labeled drum for a DENR-registered recycler.'),
+    I('shrag', 'Oily rags, filters, absorbents', 'Kept apart from ordinary trash?', [['None', 'ok'], ['Kept apart', 'ok'], ['Mixed with trash', 'M']], 'DAO 2013-22 (I104)', 'find', '', 'Provide a labeled bin for oily waste.'),
+    I('shbat', 'Lead-acid batteries', 'Stored upright on a tray, not thrown with trash?', [['None', 'ok'], ['Stored properly', 'ok'], ['Leaking or on bare floor', 'm'], ['Thrown with trash', 'M']], 'DAO 2013-22 (D406); CCO lead DAO 2013-24', 'find', 'Batteries', 'Store batteries upright on a tray for turnover.'),
+    I('shpnt', 'Paints, thinners, solvents', 'Closed, labeled, away from flames and welding?', [['None', 'ok'], ['Stored properly', 'ok'], ['Open or unlabeled', 'm'], ['Near flames or welding', 'M']], 'DAO 2013-22; RA 9514', 'find', '', 'Close and label containers; move away from hot work.'),
+    I('shscr', 'Scrap metal, sawdust, offcuts', 'Collected and kept for recycling?', [['Collected', 'ok'], ['Scattered', 'O']], 'RA 9003', 'find', '', 'Provide a scrap bin for recycling.'),
+    I('shfloor', 'Oil and chemical stains', 'Stains on floor or soil; do they reach a drain?', [['None', 'ok'], ['Stains, contained', 'm'], ['Reaching a drain or soil', 'M'], ['Active flow to drain', 'C']], 'RA 9275 Sec. 27; DAO 2013-22', 'find', '', 'Clean with absorbent; put drip trays under machines.'),
+    I('shfume', 'Fumes and dust', 'Welding fumes, grinding dust, spray paint: ventilation or extraction?', [['Adequate', 'ok'], ['Poor ventilation', 'm']], 'RA 8749; RA 11058', 'find', '', 'Improve ventilation or add local exhaust.'),
+    I('shnoise', 'Noise', 'Loud machines; hearing protection used?', [['Low or protected', 'ok'], ['Loud, no protection', 'O']], 'NPCC MC 002 (1980); RA 11058', 'find', '', 'Provide ear protection.'),
+    I('shewst', 'E-waste and electrical scrap', 'Old boards, wires, components, monitors?', [['None', 'ok'], ['Kept apart', 'O'], ['Mixed with trash', 'M']], 'DAO 2013-22 (M506)', 'find', '', 'Keep e-waste in a labeled box for turnover.'),
+    I('shgas', 'Gas cylinders (welding)', 'Oxygen and acetylene cylinders chained and capped?', [['None', 'ok'], ['Secured', 'ok'], ['Not secured', 'M']], 'RA 11058; RA 9514', 'find', 'Cylinders', 'Chain the cylinders upright, apart.'),
+    I('shext', 'Fire extinguisher', 'Present, charged, near hot work?', EXT_O, 'RA 9514; RA 11058', 'find', '', 'Provide or recharge the extinguisher.'),
+    I('shexi', 'Exits and walkways', 'Clear of materials and equipment?', EXIT_O, 'RA 9514; RA 11058', 'find', '', 'Clear the exits now.')
+  ] },
+  kitchen: { name: 'Kitchen lab / food processing', icon: 'M6 3v8a3 3 0 006 0V3M9 3v18M17 3c-2 2-2 6 0 8v10', items: [
+    ...COMMON_BINS('kt').slice(0, 3),
+    I('ktfood', 'Food waste', 'Food scraps and peelings set aside for composting?', [['Set aside', 'ok'], ['Mixed with residual', 'm']], 'RA 9003 Sec. 43', 'req', '', 'Provide a food-waste bin for the compost facility.'),
+    I('ktgt', 'Grease trap', 'Grease trap installed under the sink; cleaned?', [['Present and clean', 'ok'], ['Present, not cleaned', 'm'], ['None', 'm'], ['Overflowing', 'M']], 'RA 9275; PD 856', 'req', '', 'Install or clean the grease trap; keep a cleaning log (FORM 7).'),
+    I('ktuco', 'Used cooking oil', 'Stored in a closed container for collection?', [['Stored for collection', 'ok'], ['None generated', 'ok'], ['Poured into sink or drain', 'M']], 'DAO 2013-22 (I102); RA 9275', 'find', 'Liters (approx.)', 'Collect UCO for a registered collector (FORM 6).'),
+    I('ktlpg', 'LPG tanks and hoses', 'Tanks upright, hoses and regulators in good condition, no gas smell?', [['None used', 'ok'], ['Good condition', 'ok'], ['Worn hose or regulator', 'm'], ['Gas leak smelled', 'C']], 'RA 9514; RA 11058', 'find', 'Tanks', 'Replace worn hoses; check for leaks with soapy water.'),
+    I('ktdrn', 'Floor drains and canal', 'Food bits, grease, or foam in the drain or canal outside?', [['Clean', 'ok'], ['Some food or grease', 'm'], ['Heavy grease or foam reaching canal', 'M']], 'RA 9275 Sec. 27', 'find', '', 'Put strainers on drains; clean the grease trap.'),
+    I('ktchm', 'Cleaning and pest-control chemicals', 'Labeled, stored away from food?', [['Stored properly', 'ok'], ['Unlabeled or near food', 'm']], 'RA 6969; PD 856', 'find', '', 'Label and store chemicals away from food.'),
+    I('ktplc', 'Single-use packaging', 'Plastic containers, cups, and straws used?', [['None or minimal', 'ok'], ['In use', 'O']], 'LIMPYO; REFILL Policy', 'find', '', 'Shift to reusable or compostable packaging.'),
+    I('ktext', 'Fire extinguisher or fire blanket', 'Present and charged near the cooking area?', EXT_O, 'RA 9514', 'find', '', 'Provide an extinguisher and a fire blanket.'),
+    I('ktexi', 'Exits and walkways', 'Clear?', EXIT_O, 'RA 9514; RA 11058', 'find', '', 'Clear the exits now.')
+  ] },
+  canteen: { name: 'Canteen / food stall', icon: 'M3 10h18M5 10l1 10h12l1-10M8 10V6a4 4 0 018 0v4', items: [
+    ...COMMON_BINS('cn'),
+    I('cndin', 'Diners’ bins and tray return', 'Bins in the dining area; diners clear their own trash (Dine & Shine)?', [['Bins and tray return in place', 'ok'], ['Bins only', 'O'], ['None', 'm']], 'Dine & Shine Policy; RA 9003', 'req', 'Dining-area bins', 'Set up dining-area bins and a tray-return counter.'),
+    I('cnfood', 'Food waste', 'Leftovers and peelings set aside for composting or feed?', [['Set aside', 'ok'], ['Mixed with residual', 'm']], 'RA 9003 Sec. 43', 'find', '', 'Provide a food-waste bin.'),
+    I('cngt', 'Grease trap', 'Installed and cleaned?', [['Present and clean', 'ok'], ['Present, not cleaned', 'm'], ['None', 'm'], ['Overflowing', 'M']], 'RA 9275; PD 856', 'req', '', 'Install or clean the grease trap (FORM 7).'),
+    I('cnuco', 'Used cooking oil', 'Stored in a closed container for collection?', [['Stored for collection', 'ok'], ['None generated', 'ok'], ['Poured into sink or drain', 'M']], 'DAO 2013-22 (I102); RA 9275', 'find', 'Liters (approx.)', 'Collect UCO for a registered collector (FORM 6).'),
+    I('cnlpg', 'LPG tanks and hoses', 'Upright, good hoses, no gas smell?', [['None used', 'ok'], ['Good condition', 'ok'], ['Worn hose or regulator', 'm'], ['Gas leak smelled', 'C']], 'RA 9514; RA 11058', 'find', 'Tanks', 'Replace worn hoses; check for leaks.'),
+    I('cndrn', 'Drains and canal', 'Grease, food, or foam in drains or the canal?', [['Clean', 'ok'], ['Some', 'm'], ['Heavy, reaching canal', 'M']], 'RA 9275 Sec. 27', 'find', '', 'Put strainers on drains; clean the grease trap.'),
+    I('cnplc', 'Single-use plastics', 'Plastic cups, straws, styro, sachets?', [['None or minimal', 'ok'], ['In use', 'O']], 'LIMPYO; REFILL Policy', 'find', '', 'Shift to reusable or compostable items.'),
+    I('cnext', 'Fire extinguisher', 'Present and charged?', EXT_O, 'RA 9514', 'find', '', 'Provide or recharge the extinguisher.')
+  ] },
+  clinic: { name: 'Clinic', icon: 'M12 5v14M5 12h14', items: [
+    I('ckseg', 'Health-care waste segregation', 'Separate bins: yellow (infectious), black (general), sharps container?', [['Fully segregated', 'ok'], ['Partly segregated', 'm'], ['Infectious mixed with general', 'M']], 'DENR-DOH JAO 2005-02; DAO 2013-22 (M501)', 'req', 'Bins', 'Provide color-coded bins with liners and labels.'),
+    I('cksharp', 'Sharps', 'Needles in a puncture-proof container, not over three-fourths full?', [['Proper', 'ok'], ['Container over-full', 'm'], ['Loose sharps in bins', 'M'], ['Exposed where people pass', 'C']], 'DENR-DOH JAO 2005-02', 'req', '', 'Use a puncture-proof sharps container; seal and replace when three-fourths full.'),
+    I('ckstore', 'Infectious waste storage', 'Bagged, closed, labeled, away from the patient area?', [['Proper', 'ok'], ['Not labeled or open', 'm']], 'DENR-DOH JAO 2005-02', 'find', '', 'Store in a closed, labeled area.'),
+    I('ckpick', 'Collection by a licensed transporter', 'Is there a pick-up arrangement and record?', [['Yes, with records', 'ok'], ['No arrangement', 'm']], 'DAO 2013-22 (manifest system)', 'find', '', 'Contract a DENR-registered transporter and treater.'),
+    I('ckmed', 'Expired medicines', 'Kept apart and listed for proper disposal?', [['None', 'ok'], ['Kept apart', 'ok'], ['Mixed with stock or trash', 'm']], 'DAO 2013-22 (M503)', 'find', 'Items', 'List and set aside expired medicines.'),
+    I('ckhg', 'Mercury devices', 'Mercury thermometers or BP apparatus?', [['None', 'ok'], ['Present, intact', 'O'], ['Broken or spilled', 'C']], 'CCO: DAO 2019-20', 'find', 'Items', 'Replace with digital devices.'),
+    I('ckdis', 'Disinfectants', 'Labeled, closed, stored safely?', [['Proper', 'ok'], ['Unlabeled or open', 'm']], 'RA 6969', 'find', '', 'Label and close containers.'),
+    I('ckgen', 'General waste bins', 'Bins for ordinary waste, segregated?', BINS_O, 'RA 9003 Sec. 21', 'find', '', 'Provide segregated bins.')
+  ] },
+  hometel: { name: 'Hometel', icon: 'M3 20V10l9-6 9 6v10M9 20v-6h6v6', items: [
+    I('htbin', 'Bins in rooms and halls', 'Count rooms with segregated bins.', [['All rooms', 'ok'], ['Some rooms', 'm'], ['None', 'm']], 'RA 9003 Sec. 21', 'req', 'Rooms with segregated bins', 'Provide segregated bins per room or per floor.'),
+    I('htseg', 'Contents of bins', 'Waste in the right bin?', SEG_O, 'RA 9003 Sec. 21', 'find', '', 'Brief housekeeping and guests.'),
+    I('htgt', 'Kitchen grease trap', 'Installed and cleaned?', [['Present and clean', 'ok'], ['Not cleaned', 'm'], ['None', 'm'], ['Overflowing', 'M']], 'RA 9275; PD 856', 'find', '', 'Install or clean the grease trap.'),
+    I('htlaun', 'Laundry wastewater', 'Where does laundry water go? Suds or foam in the canal?', [['To septic or treatment', 'ok'], ['To canal, clear', 'O'], ['To canal with foam', 'm']], 'RA 9275; DAO 2016-08', 'req', '', 'Route laundry water to the septic system; use low-phosphate detergent.'),
+    I('hthk', 'Housekeeping chemicals', 'Labeled, stored safely?', [['Proper', 'ok'], ['Unlabeled', 'm']], 'RA 6969', 'find', '', 'Label all chemicals.'),
+    I('htplc', 'Single-use amenities', 'Plastic toiletries, bottled water, sachets?', [['None or minimal', 'ok'], ['In use', 'O']], 'LIMPYO; REFILL Policy', 'find', '', 'Use refillable dispensers.'),
+    I('htenr', 'Energy and water use', 'Lights, aircon, faucets off in vacant rooms; leaks?', [['Good', 'ok'], ['Some waste', 'O']], 'Last Out, Lights Out Policy', 'find', '', 'Check vacant rooms daily.'),
+    I('htext', 'Fire safety', 'Extinguishers per floor; exits clear?', [['Good', 'ok'], ['Extinguisher missing or expired', 'm'], ['Exit blocked', 'M']], 'RA 9514', 'find', '', 'Provide extinguishers; clear exits.')
+  ] },
+  storage: { name: 'Stockroom / storage / library', icon: 'M4 7h16v13H4zM4 7l2-4h12l2 4M9 12h6', items: [
+    ...COMMON_BINS('st').slice(0, 2),
+    I('starr', 'Arrangement and aisles', 'Items on shelves, aisles clear, nothing stacked against exits?', [['Orderly', 'ok'], ['Crowded', 'O'], ['Exit or aisle blocked', 'M']], 'RA 9514; RA 11058', 'req', '', 'Rearrange and clear the aisles.'),
+    I('stchm', 'Chemicals, paints, fuels stored', 'Labeled, closed, apart from paper and electrical items?', [['None stored', 'ok'], ['Stored properly', 'ok'], ['Unlabeled or open', 'm'], ['Flammables beside paper or heat', 'M']], 'DAO 2013-22; RA 9514', 'find', 'Containers', 'Move flammables to a cabinet away from paper.'),
+    I('stcond', 'Condemned items and e-waste', 'Old equipment, computers, furniture piling up?', [['None', 'ok'], ['Some', 'O'], ['Large pile', 'm']], 'DAO 2013-22 (M506)', 'find', 'Items', 'Process disposal through the Property Office.'),
+    I('stpest', 'Moisture, mold, pests', 'Leaks, mold, termites, rodents?', [['None', 'ok'], ['Signs seen', 'O']], 'PD 856', 'find', '', 'Repair leaks; schedule pest control.'),
+    I('strec', 'Old records', 'Records due for disposal piling up?', [['None', 'ok'], ['Some', 'O']], 'RA 9470; RA 9003', 'find', '', 'Follow the records disposal schedule; recycle paper.'),
+    I('stext', 'Fire extinguisher', 'Present and charged?', EXT_O, 'RA 9514', 'find', '', 'Provide or recharge the extinguisher.')
+  ] },
+  farm: { name: 'Farm / livestock area', icon: 'M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5', items: [
+    I('fmman', 'Manure management', 'Manure composted or piled near drains or the creek?', [['Composted or managed', 'ok'], ['Piled, away from water', 'O'], ['Piled near drains or creek', 'M']], 'RA 9275; RA 9003', 'req', '', 'Compost manure away from waterways.'),
+    I('fmww', 'Wastewater from pens', 'Washwater from pens: where does it go?', [['Septic or lagoon', 'ok'], ['Soak pit', 'O'], ['Straight to canal or creek', 'M']], 'RA 9275; DAO 2016-08', 'req', '', 'Route pen washwater to a septic tank or lagoon.'),
+    I('fmdead', 'Dead animals', 'How are they disposed of?', [['Buried properly / not applicable', 'ok'], ['Left exposed or thrown in creek', 'M']], 'PD 856; RA 9275', 'find', '', 'Bury with lime away from water.'),
+    I('fmcont', 'Empty pesticide containers', 'Rinsed and kept for collection, or burned or dumped?', [['None', 'ok'], ['Kept for collection', 'ok'], ['Reused for other uses', 'm'], ['Burned or dumped', 'M']], 'DAO 2013-22 (J201); RA 9003 Sec. 48', 'find', 'Containers', 'Triple-rinse and keep for a registered collector.'),
+    I('fmburn', 'Open burning', 'Ash or burn marks from burning farm waste or plastic?', [['None', 'ok'], ['Old burn marks', 'M'], ['Burning now', 'C']], 'RA 9003 Sec. 48; RA 8749 Sec. 20', 'find', '', 'Stop burning; compost farm waste.'),
+    I('fmvet', 'Veterinary medicines', 'Expired drugs and used syringes kept apart?', [['Proper', 'ok'], ['Mixed with trash', 'M']], 'DAO 2013-22 (M501, M503)', 'find', '', 'Use a sharps container; list expired drugs.'),
+    I('fmrun', 'Runoff to waterways', 'Signs of soil, manure, or chemicals washing into the creek?', [['None', 'ok'], ['Some', 'm'], ['Heavy', 'M']], 'RA 9275', 'find', '', 'Add buffer strips or silt traps.'),
+    I('fmbin', 'Bins', 'Segregated bins at the farm office or shed?', BINS_O, 'RA 9003', 'find', '', 'Provide segregated bins.')
+  ] },
+  agrichem: { name: 'Agri-chemical storage', icon: 'M7 3h10v4l2 3v11H5V10l2-3z', items: [
+    I('acinv', 'Inventory of pesticides and fertilizers', 'List with names, quantities, and dates?', [['Up to date', 'ok'], ['Outdated', 'm'], ['None', 'm']], 'RA 6969; FPA rules', 'req', 'Containers', 'Keep an inventory (FORM 8).'),
+    I('aclbl', 'Labels', 'Original labels intact; no decanting into food or drink bottles?', [['All labeled', 'ok'], ['Some unlabeled', 'm'], ['In food or drink bottles', 'M']], 'RA 6969; RA 11058', 'req', '', 'Keep chemicals in original containers.'),
+    I('acroom', 'Storage room', 'Locked, ventilated, raised from the floor, away from food and feed?', [['Proper', 'ok'], ['Some lacking', 'm'], ['With food or feed', 'M']], 'RA 6969; RA 11058', 'req', '', 'Store in a locked, ventilated room away from food and feed.'),
+    I('acexp', 'Expired or banned products', 'Old or banned pesticides?', [['None', 'ok'], ['Some', 'M']], 'DAO 2013-22 (M504)', 'find', 'Containers', 'List for disposal through a DENR-registered TSD facility.'),
+    I('acspill', 'Spills and leaks', 'Spilled powder or liquid on floor or soil?', [['None', 'ok'], ['Old stains', 'm'], ['Active leak', 'C']], 'RA 6969; DAO 2013-22', 'find', '', 'Contain and clean up with absorbent.'),
+    I('acppe', 'PPE for handlers', 'Gloves, masks, goggles available?', [['Available', 'ok'], ['Lacking', 'm']], 'RA 11058', 'find', '', 'Provide PPE.')
+  ] },
+  genset: { name: 'Generator set and fuel area', icon: 'M4 8h12v10H4zM16 11h3v4h-3M7 12h6', items: [
+    I('gscap', 'Generator details', 'Record the rated kVA, fuel type, and hour meter (also log it under Air sources).', [['Recorded', 'ok'], ['Cannot be read', 'O']], 'RA 8749; DAO 2000-81', 'req', 'kVA', 'Keep an operation log (FORM 16).'),
+    I('gsbund', 'Fuel storage', 'Fuel drums or tank on a bund or tray?', [['Bunded', 'ok'], ['No bund', 'm'], ['Spill on soil', 'M'], ['Active leak', 'C']], 'DAO 2013-22; RA 9275', 'req', 'Liters stored', 'Put fuel on a bund or drip tray.'),
+    I('gsoil', 'Used oil and filters', 'Collected in labeled containers?', [['Collected and labeled', 'ok'], ['Not labeled', 'm'], ['Dumped on soil or drain', 'M']], 'DAO 2013-22 (I101, I104)', 'find', '', 'Collect for a DENR-registered recycler.'),
+    I('gssmk', 'Exhaust smoke', 'Smoke when running (ask for a short test run if allowed)?', [['Clear or light', 'ok'], ['Dark smoke', 'm'], ['Not run', 'O']], 'RA 8749; DAO 2000-81', 'find', '', 'Tune the engine; check filters.'),
+    I('gsnoise', 'Noise', 'Enclosure or muffler; noise reaching classrooms?', [['Controlled', 'ok'], ['Loud', 'O']], 'NPCC MC 002 (1980)', 'find', '', 'Provide an acoustic enclosure.'),
+    I('gsext', 'Fire safety', 'Extinguisher present; No Smoking sign?', [['Present', 'ok'], ['Missing', 'm']], 'RA 9514', 'find', '', 'Provide an extinguisher and signs.')
+  ] },
+  septic: { name: 'Septic tanks and drainage', icon: 'M3 14h18M6 14v5h12v-5M8 10c0-2 2-3 4-3s4 1 4 3', items: [
+    I('sploc', 'Location', 'Locate the tank and its outfall; take GPS (also log under Drains).', [['Located and marked', 'ok'], ['Location uncertain', 'O']], 'RA 9275; PD 856', 'req', 'Number of tanks', 'Mark the tank and outfall on the site plan.'),
+    I('spcov', 'Cover and manhole', 'Cover intact and closed?', [['Intact', 'ok'], ['Cracked', 'm'], ['Open or broken', 'M']], 'PD 856; RA 11058', 'find', '', 'Repair the cover.'),
+    I('spovf', 'Overflow and seepage', 'Wet ground, odor, or sludge around the tank?', [['None', 'ok'], ['Signs of seepage', 'M'], ['Overflowing to canal or creek', 'C']], 'RA 9275; PD 856', 'find', '', 'Schedule desludging; repair the tank.'),
+    I('spdes', 'Desludging', 'When was it last desludged?', [['Within 5 years', 'ok'], ['Over 5 years or unknown', 'O']], 'RA 9275 Sec. 7; PD 856', 'find', '', 'Schedule desludging by an accredited service provider.'),
+    I('spout', 'Discharge point', 'Where does the outfall go? Condition of the water there?', [['Clear', 'ok'], ['Cloudy or odorous', 'm'], ['Black, foamy, or sewage seen', 'M']], 'RA 9275; DAO 2016-08 / 2021-19', 'req', '', 'Investigate the source; consider a discharge permit if required.'),
+    I('spclog', 'Canals and drains', 'Garbage or silt clogging canals?', [['Clear', 'ok'], ['Partly clogged', 'm'], ['Blocked', 'M']], 'RA 9003; RA 9275', 'find', '', 'Declog and install trash screens.')
+  ] },
+  wastearea: { name: 'Waste holding area / MRF', icon: 'M5 7h14l-1 13H6zM9 7V4h6v3', items: [
+    I('waroof', 'Structure', 'Roofed, fenced, on a hard floor?', [['Complete', 'ok'], ['Partly', 'm'], ['Open ground', 'm']], 'RA 9003 Sec. 32', 'req', '', 'Build or improve the holding area (see MRF plans).'),
+    I('wacomp', 'Segregated compartments', 'Separate areas for biodegradable, recyclable, residual, special?', [['Yes', 'ok'], ['Partly', 'm'], ['All mixed', 'M']], 'RA 9003 Sec. 21-22', 'req', '', 'Mark compartments by waste type.'),
+    I('wahw', 'Hazardous waste stored here', 'Batteries, lamps, chemicals, e-waste: labeled and apart?', [['None', 'ok'], ['Apart and labeled', 'ok'], ['Apart, not labeled', 'm'], ['Mixed with ordinary waste', 'M']], 'DAO 2013-22', 'find', '', 'Move to a labeled hazardous waste storage area.'),
+    I('waburn', 'Burning or burying', 'Ash, burn marks, or buried waste?', [['None', 'ok'], ['Signs found', 'M'], ['Burning now', 'C']], 'RA 9003 Sec. 48; RA 8749 Sec. 20', 'find', '', 'Stop open burning and burying.'),
+    I('waleach', 'Leachate, odor, pests', 'Liquid seeping, strong odor, flies, rats?', [['None', 'ok'], ['Some', 'm'], ['Leachate reaching drains', 'M']], 'RA 9003; RA 9275', 'find', '', 'Contain leachate; collect more often.'),
+    I('warec', 'Records', 'Waste transfer and MRF logs kept (FORM 4, 5)?', [['Kept', 'ok'], ['Not kept', 'O']], 'RA 9003; LIMPYO', 'find', '', 'Start FORM 4 and FORM 5.')
+  ] },
+  cr: { name: 'Comfort room', icon: 'M8 4a2 2 0 100 4 2 2 0 000-4zM6 10h4v10H6zM14 4h4v16h-4', items: [
+    I('crbin', 'Bins', 'Covered bins; sanitary napkin bins in the women’s CR?', [['Complete', 'ok'], ['Some missing', 'O'], ['None', 'm']], 'RA 9003; PD 856', 'req', 'Bins', 'Provide covered bins and sanitary bins.'),
+    I('crleak', 'Leaks and water waste', 'Leaking faucets or flush; running water?', [['None', 'ok'], ['Leaks', 'O']], 'RA 9275; LIMPYO', 'find', 'Leaking fixtures', 'Repair leaks.'),
+    I('crdrn', 'Floor drain and odor', 'Clogged drain, strong odor, overflow?', [['Good', 'ok'], ['Clogged or odorous', 'm'], ['Sewage overflow', 'M']], 'PD 856', 'find', '', 'Declog; check the septic line.'),
+    I('crchm', 'Cleaning chemicals', 'Labeled, not left within reach?', [['Proper', 'ok'], ['Unlabeled', 'm']], 'RA 6969', 'find', '', 'Label and store chemicals.')
+  ] },
+  grounds: { name: 'Open grounds', icon: 'M12 3l7 12H5zM12 15v6', items: [
+    I('grlit', 'Litter', 'Plastic, wrappers, bottles on the ground?', [['Clean', 'ok'], ['Some litter', 'O'], ['Heavy litter', 'm']], 'RA 9003 Sec. 48', 'req', '', 'Schedule clean-ups; add bins along walkways.'),
+    I('grdump', 'Open dumping', 'Piles of mixed waste dumped on the ground?', [['None', 'ok'], ['Small pile', 'm'], ['Large dump', 'M']], 'RA 9003 Sec. 48', 'find', '', 'Remove the pile; stop dumping.'),
+    I('grburn', 'Open burning', 'Ash or burn marks; burning now?', [['None', 'ok'], ['Old burn marks', 'M'], ['Burning now', 'C']], 'RA 9003 Sec. 48; RA 8749 Sec. 20', 'find', '', 'Stop burning; compost leaves.'),
+    I('grstain', 'Soil staining and damaged plants', 'Oil or chemical stains; dying trees or plants?', [['None', 'ok'], ['Some', 'm'], ['Spreading or reaching water', 'M']], 'RA 6969; RA 9275', 'find', '', 'Find the source; clean up.'),
+    I('grwater', 'Stagnant water', 'Containers, tires, or pools holding water (dengue risk)?', [['None', 'ok'], ['Some', 'm']], 'PD 856', 'find', '', 'Remove containers; drain pools.'),
+    I('grcond', 'Condemned items outdoors', 'Old equipment or e-waste exposed to rain?', [['None', 'ok'], ['Some', 'm']], 'DAO 2013-22 (M506)', 'find', 'Items', 'Move under a roof for disposal.')
+  ] },
+  other: { name: 'Other area', icon: 'M12 4v16M4 12h16', items: [
+    ...COMMON_BINS('ot'),
+    I('otspc', 'Special or hazardous waste', 'Batteries, lamps, chemicals, e-waste, sharps, used oil?', SPEC_O, 'RA 6969; DAO 2013-22', 'find', '', 'Keep apart, label, and turn over to the PCO.'),
+    I('otdrn', 'Drains and discharges', 'Oil, chemicals, or wastewater going to drains or soil?', [['None', 'ok'], ['Some', 'm'], ['Reaching canal or creek', 'M'], ['Active discharge', 'C']], 'RA 9275 Sec. 27', 'find', '', 'Stop the discharge; contain.'),
+    I('otair', 'Smoke, dust, odor, noise', 'Any emission or nuisance?', [['None', 'ok'], ['Some', 'O'], ['Heavy', 'm']], 'RA 8749', 'find', '', 'Control the source.'),
+    I('otsaf', 'Fire safety and exits', 'Extinguisher present; exits clear?', [['Good', 'ok'], ['Extinguisher missing', 'm'], ['Exit blocked', 'M']], 'RA 9514', 'find', '', 'Provide an extinguisher; clear exits.')
+  ] }
+};
+const TYPE_ORDER = ['office', 'classroom', 'lab', 'shop', 'kitchen', 'canteen', 'clinic', 'hometel', 'storage', 'farm', 'agrichem', 'genset', 'septic', 'wastearea', 'cr', 'grounds', 'other'];
+const up = s => SEV_ORDER[Math.min(4, Math.max(1, SEV_ORDER.indexOf(s) + 1))];
+const itemsOf = r => (TYPES[r.type] || TYPES.other).items;
+// result of one answer: 'ok' | O | m | M | C | '' (unanswered) | 'na'
+function resultOf(it, a) {
+  if (!a || a.o == null) return '';
+  if (a.o === -1) return 'na';
+  const base = it.opts[a.o]?.[1] || '';
+  return base && base !== 'ok' && a.harm ? up(base) : base;
+}
+function autoFindings(r) {
+  const out = [];
+  itemsOf(r).forEach((it, i) => {
+    const a = r.ans?.[it.id], res = resultOf(it, a);
+    if (!res || res === 'ok' || res === 'na') return;
+    const x = r.fx?.[it.id] || {};
+    out.push({ key: it.id, n: i + 1, q: it.q, text: `${it.q}: ${it.opts[a.o][0]}${a.count ? ` (${it.count || 'count'}: ${a.count})` : ''}${a.harm ? '; harm or active release observed' : ''}${a.note ? `. ${a.note}` : ''}`,
+      cls: SEV[res].name, sev: res, law: it.law, reco: x.reco || it.reco, action: x.action || '', follow: x.follow || '', auto: true });
+  });
+  (r.issues || []).forEach(s => out.push({ ...s, sev: s.sev || ({ Observation: 'O', Minor: 'm', Major: 'M', Critical: 'C' }[s.cls] || 'm'), auto: false }));
+  return out.sort((a, b) => SEV_ORDER.indexOf(b.sev) - SEV_ORDER.indexOf(a.sev));
+}
 // ------------------------------------------------------------------ EXIF (DateTimeOriginal + GPS) writer
 function exifSegment(date, fix) {
   const enc = s => { const b = new TextEncoder().encode(s + '\0'); return b; };
@@ -255,8 +482,9 @@ function header(title, sub, back, extra = '') {
   if (back) $('back').onclick = back;
 }
 function clearChrome() { document.querySelectorAll('nav.bot,.fab').forEach(e => e.remove()); }
-const issueCount = rs => rs.reduce((n, r) => n + (r.issues || []).length, 0);
-const majorCount = rs => rs.reduce((n, r) => n + (r.issues || []).filter(s => s.cls === 'Major').length, 0);
+const sevCount = (rs, s) => rs.reduce((n, r) => n + autoFindings(r).filter(f => f.sev === s).length, 0);
+const issueCount = rs => rs.reduce((n, r) => n + autoFindings(r).length, 0);
+const majorCount = rs => sevCount(rs, 'M') + sevCount(rs, 'C');
 
 // ---------- home
 async function renderHome(v) {
@@ -274,7 +502,7 @@ async function renderHome(v) {
       const rs = rooms.filter(r => r.visitId === x.id), m = metas.find(y => y.id === x.id) || {}, iss = issueCount(rs), maj = majorCount(rs);
       const st = m.timeOut ? '<span class="pill ok">Inspected</span>' : rs.length ? '<span class="pill amber">In progress</span>' : '<span class="pill">Not started</span>';
       return `<button class="visit" data-v="${esc(x.id)}"><span class="time">${esc(x.time || fmtDate(x.date))}</span><b>${esc(x.title)}</b>
-      <span class="muted">${esc(x.head || '')}</span><div class="row" style="margin-top:8px">${st}${rs.length ? `<span class="pill">${rs.length} room${rs.length > 1 ? 's' : ''}</span>` : ''}${iss ? `<span class="pill red">${iss} finding${iss > 1 ? 's' : ''}${maj ? ` · ${maj} major` : ''}</span>` : ''}</div></button>`;
+      <span class="muted">${esc(x.head || '')}</span><div class="row" style="margin-top:8px">${st}${rs.length ? `<span class="pill">${rs.length} room${rs.length > 1 ? 's' : ''}</span>` : ''}${iss ? `<span class="pill red">${iss} finding${iss > 1 ? 's' : ''}${maj ? ` · ${maj} major/critical` : ''}</span>` : ''}</div></button>`;
     }).join('') || '<div class="empty">No areas on this day.</div>'}
     ${S.day === 'other' ? `<button class="btn block" id="addVisit">+ Add an area</button>` : ''}
     <p class="muted" style="margin-top:14px">Schedule from Memo PCO-2026-003. Records stay on this phone; back them up from <b>Data</b> after each day.</p>`;
@@ -287,13 +515,12 @@ function addVisitSheet() {
     <label class="f" for="nvT">Area name</label><input class="t" id="nvT" placeholder="e.g., Septic tanks and drainage outfalls">
     <label class="f" for="nvH">Head / supervisor (name, position)</label><input class="t" id="nvH" placeholder="e.g., Engr. Juan Dela Cruz, Chairperson">
     <label class="f" for="nvD">Date</label><input class="t" id="nvD" type="date" value="${ymd(new Date())}">
-    <label class="f">Checklist sections</label><div class="chips" id="nvS">${Object.entries(SECTIONS).map(([k, l]) => `<button class="chip" data-k="${k}">${esc(l.slice(3))}</button>`).join('')}</div>
     <div class="row" style="margin-top:16px"><button class="btn ghost grow" data-close>Cancel</button><button class="btn grow" id="nvOk">Add</button></div>`, sh => {
     sh.querySelectorAll('#nvS .chip').forEach(c => c.onclick = () => c.classList.toggle('on'));
     $('nvOk').onclick = async () => {
       const title = $('nvT').value.trim(); if (!title) return toast('Enter a name');
       const id = 'x' + uid();
-      await put('visits', { id, date: $('nvD').value, time: '', title, head: $('nvH').value.trim(), sec: [...sh.querySelectorAll('#nvS .chip.on')].map(c => c.dataset.k), rooms: [], created: Date.now() });
+      await put('visits', { id, date: $('nvD').value, time: '', title, head: $('nvH').value.trim(), sec: [], rooms: [], created: Date.now() });
       go('visit', { visit: id });
     };
   });
@@ -326,12 +553,12 @@ async function renderVisit(v) {
     <p class="muted" style="margin:4px 0 10px">Tap a room to inspect it. Edit the list to match the actual labs and shops of this unit.</p>
     ${list.map((name, i) => {
       const r = rooms.find(z => (z.listName || z.name) === name);
-      if (!r) return `<button class="visit pend" data-new="${i}"><b>${esc(name)}</b><span class="muted">Not yet inspected · tap to start</span></button>`;
-      const n = photos.filter(p => p.roomId === r.id).length, iss = r.issues.length, a = answered(r);
-      return `<button class="visit" data-r="${r.id}"><b>${esc(r.name)}</b><span class="muted">${a.done}/${a.total} checked · ${n} photo${n === 1 ? '' : 's'} · ${r.hw.length} HW · ${r.wq.length} drains · ${r.air.length} air</span>
-      <div class="row" style="margin-top:8px">${r.status === 'done' ? '<span class="pill ok">Done</span>' : '<span class="pill amber">In progress</span>'}${iss ? `<span class="pill red">${iss} finding${iss > 1 ? 's' : ''}</span>` : ''}</div></button>`;
+      if (!r) return `<button class="visit pend" data-new="${i}"><b>${esc(name)}</b><span class="muted">${m.roomTypes?.[name] ? esc(TYPES[m.roomTypes[name]].name) + ' · ' : ''}Not yet inspected · tap to start</span></button>`;
+      const n = photos.filter(p => p.roomId === r.id).length, iss = autoFindings(r).length, a = answered(r), np = needPhotos(r, photos).length;
+      return `<button class="visit" data-r="${r.id}"><b>${esc(r.name)}</b><span class="muted">${esc(typeName(r))} · ${a.done}/${a.total} checked · ${n} photo${n === 1 ? '' : 's'} · ${r.hw.length} HW · ${r.wq.length} drains · ${r.air.length} air</span>
+      <div class="row" style="margin-top:8px">${r.status === 'done' ? '<span class="pill ok">Done</span>' : '<span class="pill amber">In progress</span>'}${iss ? `<span class="pill red">${iss} finding${iss > 1 ? 's' : ''}</span>` : ''}${np ? `<span class="pill amber">${np} photo${np > 1 ? 's' : ''} needed</span>` : ''}</div></button>`;
     }).join('') || '<div class="empty">No labs, shops, or rooms entered yet. Tap <b>Edit list</b> to type all of them at once, or <b>+ Add a room</b> to add one.</div>'}
-    ${extra.map(r => `<button class="visit" data-r="${r.id}"><b>${esc(r.name)}</b><span class="muted">Not in the list · ${r.issues.length} finding(s)</span></button>`).join('')}
+    ${extra.map(r => `<button class="visit" data-r="${r.id}"><b>${esc(r.name)}</b><span class="muted">${esc(typeName(r))} · not in the list · ${autoFindings(r).length} finding(s)</span></button>`).join('')}
     <div class="row" style="margin-bottom:12px"><button class="btn ghost grow" id="editList">Edit list (${list.length})</button><button class="btn light grow" id="addOne">+ Add a room</button></div>
     <div class="card">
       <label class="f" style="margin-top:0">Overall rating</label>
@@ -350,21 +577,19 @@ async function renderVisit(v) {
   [['mDate', 'date'], ['mIn', 'timeIn'], ['mOut', 'timeOut'], ['mHead', 'headName'], ['mHeadP', 'headPos'], ['mInc', 'incharge'], ['mPres', 'present'], ['mRecs', 'recs'], ['mPur', 'purpose']].forEach(([i, k]) => bind(i, k));
   $('rate').querySelectorAll('.chip').forEach(c => c.onclick = async () => { m.rating = m.rating === c.dataset.o ? '' : c.dataset.o; await saveM(); render(); });
   v.querySelectorAll('[data-r]').forEach(b => b.onclick = () => go('room', { room: b.dataset.r, tab: 'details' }));
-  const startRoom = async (name, listName) => {
+  const startRoom = async (name, listName, type, nRooms) => {
     const now = new Date();
-    if (!m.timeIn) { m.timeIn = `${pad(now.getHours())}:${pad(now.getMinutes())}`; if (!m.date) m.date = ymd(now); await saveM(); }
-    const r = normRoom({ id: 'r' + uid(), visitId: x.id, visitTitle: x.title, visitShort: shortName(x.title), name, listName, sec: [...(x.sec || [])], info: {}, baseline: '', sketch: '', status: 'open', photoSeq: 0, created: Date.now(), started: stamp(now) });
-    await put('rooms', r); startGPS(); go('room', { room: r.id, tab: 'details' });
+    if (!m.timeIn) { m.timeIn = `${pad(now.getHours())}:${pad(now.getMinutes())}`; if (!m.date) m.date = ymd(now); }
+    if (listName) { m.roomTypes = m.roomTypes || {}; m.roomTypes[listName] = type; }
+    await saveM();
+    const r = normRoom({ id: 'r' + uid(), visitId: x.id, visitTitle: x.title, visitShort: shortName(x.title), name, listName, type, nRooms: nRooms || '', sec: [], info: {}, baseline: '', sketch: '', status: 'open', photoSeq: 0, created: Date.now(), started: stamp(now) });
+    await put('rooms', r); startGPS(); go('room', { room: r.id, tab: 'check' });
   };
-  v.querySelectorAll('[data-new]').forEach(b => b.onclick = () => startRoom(list[+b.dataset.new], list[+b.dataset.new]));
-  $('addOne').onclick = () => sheet(`<h2 class="sec" style="margin-top:0">Add a room</h2><label class="f" for="rn">Room / lab / shop name</label><input class="t" id="rn">
-    <label class="chk"><input type="checkbox" id="rnList" checked> Also add it to this unit's list</label>
-    <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Cancel</button><button class="btn grow" id="rnOk">Start inspecting</button></div>`, () => {
-    setTimeout(() => $('rn').focus(), 100);
-    $('rnOk').onclick = async () => { const n = $('rn').value.trim(); if (!n) return toast('Enter the name');
-      if ($('rnList').checked && !list.includes(n)) { m.roomList = list.concat(n); await saveM(); }
-      await startRoom(n, $('rnList').checked ? n : undefined); };
-  });
+  v.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { const n = list[+b.dataset.new]; typeSheet(n, m.roomTypes?.[n], (t, k) => startRoom(n, n, t, k)); });
+  $('addOne').onclick = () => typeSheet('', '', async (t, k, n, keep) => {
+    if (keep && !list.includes(n)) { m.roomList = list.concat(n); await saveM(); }
+    await startRoom(n, keep ? n : undefined, t, k);
+  }, true);
   $('editList').onclick = () => sheet(`<h2 class="sec" style="margin-top:0">Labs, shops, and rooms of this unit</h2>
     <p class="muted" style="margin:0">One per line, in the order you will walk them. Rooms already inspected keep their records.</p>
     <textarea class="t" id="rl" style="min-height:260px;margin-top:10px">${esc(list.join('\n'))}</textarea>
@@ -378,17 +603,34 @@ async function renderVisit(v) {
     for (const r of rooms) await deleteRoom(r.id); await del('visits', x.id); await del('meta', x.id); go('home');
   });
 }
-function shortName(t) { return t.replace(/ laboratories.*| \(.*|, shop.*| and records.*/i, '').replace('College of ', 'C. ').slice(0, 40); }
-function itemsFor(r) {
-  const out = []; let n = 0;
-  SHEET_A.forEach(([g, its], gi) => its.forEach(([t, md, law]) => { n++; out.push({ key: 'ABCDE'[gi] + n, sheet: 'a', group: g, n, text: t, media: md, law }); }));
-  let k2 = 0;
-  Object.keys(SECTIONS).filter(k => r.sec.includes(k)).forEach(k => SHEET_B[k].forEach(([t, md, law], i) => { k2++; out.push({ key: k + (i + 1), sheet: 'b', group: SECTIONS[k], n: k2, text: t, media: md, law }); }));
-  return out;
+function typeSheet(name, preset, done, askName) {
+  sheet(`<h2 class="sec" style="margin-top:0">${askName ? 'Add a room or area' : esc(name)}</h2>
+    ${askName ? `<label class="f" for="rn">Name (e.g., Chemistry Laboratory, Accounting Office, 2nd floor classrooms)</label><input class="t" id="rn">` : ''}
+    <label class="f">What type of area is this? The checklist depends on it.</label>
+    <div class="tgrid">${TYPE_ORDER.map(k => `<button class="tbtn ${preset === k ? 'on' : ''}" data-k="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${TYPES[k].icon}"/></svg>${esc(TYPES[k].name)}</button>`).join('')}</div>
+    <div id="grp" hidden><label class="f" for="nr">Number of classrooms in this group</label><input class="t" id="nr" type="number" min="1" inputmode="numeric"></div>
+    ${askName ? '<label class="chk"><input type="checkbox" id="rnList" checked> Also add it to this unit’s list</label>' : ''}
+    <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Cancel</button><button class="btn grow" id="tOk">Start inspecting</button></div>`, sh => {
+    let t = preset || '';
+    const sync = () => { sh.querySelectorAll('.tbtn').forEach(b => b.classList.toggle('on', b.dataset.k === t)); $('grp').hidden = !TYPES[t]?.group; };
+    sh.querySelectorAll('.tbtn').forEach(b => b.onclick = () => { t = b.dataset.k; sync(); }); sync();
+    if (askName) setTimeout(() => $('rn').focus(), 100);
+    $('tOk').onclick = () => {
+      const n = askName ? $('rn').value.trim() : name; if (!n) return toast('Enter the name');
+      if (!t) return toast('Pick the type of area');
+      done(t, $('nr').value.trim(), n, askName ? $('rnList').checked : false);
+    };
+  });
 }
-const isBad = (key, v) => v === 'N' || (v === 'Y' && YES_IS_BAD.has(key));
-function answered(r) { const it = itemsFor(r); return { total: it.length, done: it.filter(i => (r[i.sheet][i.key] || {}).v).length }; }
-function autoRating(rooms) { if (majorCount(rooms)) return 'Non-compliant'; if (issueCount(rooms)) return 'Minor findings'; return 'Compliant'; }
+const typeName = r => (TYPES[r.type] || TYPES.other).name + (TYPES[r.type]?.group && r.nRooms ? ` (${r.nRooms} rooms)` : '');
+function needPhotos(r, photos) {
+  const have = new Set(photos.filter(p => p.roomId === r.id && p.item).map(p => p.item));
+  return itemsOf(r).filter(it => { const res = resultOf(it, r.ans?.[it.id]); if (!res || res === 'na') return false;
+    return !have.has(it.id) && (it.photo === 'req' || res !== 'ok'); }).map(it => it.id);
+}
+function shortName(t) { return t.replace(/ laboratories.*| \(.*|, shop.*| and records.*/i, '').replace('College of ', 'C. ').slice(0, 40); }
+function answered(r) { const it = itemsOf(r); return { total: it.length, done: it.filter(i => r.ans?.[i.id]?.o != null).length }; }
+function autoRating(rooms) { if (majorCount(rooms)) return 'Non-compliant'; if (rooms.some(r => autoFindings(r).some(f => f.sev === 'm'))) return 'Minor findings'; return 'Compliant'; }
 
 // ---------- room
 const TABS = [['details', 'Details', 'M4 6h16M4 12h16M4 18h10'], ['check', 'Checklist', 'M5 12l4 4L19 7'], ['logs', 'Logs', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3'],
@@ -416,60 +658,48 @@ async function tabDetails(v, r) {
     <label class="f" for="fName">Room / area name</label><input class="t" id="fName" value="${esc(r.name)}">
     <label class="f" for="fInc">In-charge of this room</label><input class="t" id="fInc" value="${esc(r.info.incharge || '')}">
     <label class="f" for="fWx">Weather</label><input class="t" id="fWx" value="${esc(r.info.weather || '')}" placeholder="Sunny, cloudy, rainy…">
-    <label class="f">Checklist sections for this room (Sheet B)</label>
-    <div class="chips" id="secs">${Object.entries(SECTIONS).map(([k, l]) => `<button class="chip ${r.sec.includes(k) ? 'on' : ''}" data-k="${k}">${esc(l.slice(3))}</button>`).join('')}</div>
+    <label class="f">Type of area</label><div class="row"><span class="pill grow" style="justify-content:flex-start">${esc(typeName(r))}</span><button class="btn light" id="chType">Change</button></div>
+    ${TYPES[r.type]?.group ? `<label class="f" for="fNr">Number of classrooms in this group</label><input class="t" id="fNr" type="number" min="1" inputmode="numeric" value="${esc(r.nRooms || '')}">` : ''}
     <label class="f" for="fBase">Baseline description: condition of the room today</label>
     <textarea class="t" id="fBase" placeholder="Floors, drains, soil, plants, storage, nearby water…">${esc(r.baseline)}</textarea>
     <label class="f" for="fSk">Layout notes (bins, storage, drains, photo positions)</label>
     <textarea class="t" id="fSk" style="min-height:70px">${esc(r.sketch)}</textarea>
-    <label class="f">Waste bins observed (count)</label>
-    <div class="two">${BINS.map(([k, l]) => `<div><label class="f" style="font-weight:500" for="bin_${k}">${l}</label><input class="t" id="bin_${k}" type="number" min="0" inputmode="numeric" value="${esc(r.bins[k] ?? '')}"></div>`).join('')}</div>
     </div>
     <button class="btn block" id="doneRoom">${r.status === 'done' ? 'Reopen this room' : 'Mark this room as done'}</button>
     <button class="btn light block" style="margin-top:10px" id="delRoom">Delete this room</button>`;
   const bind = (id, fn) => $(id).addEventListener('change', async e => { fn(e.target.value); await save(r); });
   bind('fName', s => r.name = s.trim() || r.name); bind('fInc', s => r.info.incharge = s); bind('fWx', s => r.info.weather = s);
   bind('fBase', s => r.baseline = s); bind('fSk', s => r.sketch = s);
-  BINS.forEach(([k]) => bind('bin_' + k, s => r.bins[k] = s));
-  v.querySelectorAll('#secs .chip').forEach(c => c.onclick = async () => { const k = c.dataset.k; r.sec = r.sec.includes(k) ? r.sec.filter(s => s !== k) : r.sec.concat(k); c.classList.toggle('on'); await save(r); });
+  if ($('fNr')) bind('fNr', s => r.nRooms = s);
+  $('chType').onclick = () => typeSheet(r.name, r.type, async (t, k) => { r.type = t; if (k) r.nRooms = k; await save(r); closeSheet(); render(); });
   $('doneRoom').onclick = async () => { r.status = r.status === 'done' ? 'open' : 'done'; await save(r); toast(r.status === 'done' ? 'Room marked done' : 'Room reopened'); go('visit', { visit: r.visitId }); };
   $('delRoom').onclick = () => confirmSheet(`Delete “${r.name}” with all its photos?`, async () => { await deleteRoom(r.id); go('visit', { visit: r.visitId }); });
 }
 async function deleteRoom(id) { for (const p of await byIndex('photos', 'room', id)) await del('photos', p.id); await del('rooms', id); }
 
 async function tabCheck(v, r) {
-  const items = itemsFor(r); let grp = '';
-  v.innerHTML = `<div class="card" id="cl">${items.map(i => {
-    const a = r[i.sheet][i.key] || {}, head = i.group !== grp ? `<h2 class="sec">${i.sheet === 'a' ? 'Sheet A · ' : 'Sheet B · '}${esc(i.group)}</h2>` : ''; grp = i.group;
-    return `${head}<div class="item" data-k="${i.key}" data-s="${i.sheet}"><p><span class="n">${i.n}</span>${esc(i.text)}<span class="law">${esc(i.law)}</span></p>
-      <div class="seg">${['Y', 'N', 'NA'].map(o => `<button data-o="${o}" class="${a.v === o ? o : ''}">${o === 'Y' ? 'Yes' : o === 'N' ? 'No' : 'N/A'}</button>`).join('')}</div>
-      <input class="t rm" placeholder="Remarks / photo no." value="${esc(a.r || '')}" ${a.r || isBad(i.key, a.v) ? '' : 'hidden'}></div>`;
-  }).join('')}</div><p class="muted">Answers that show a problem (including “Yes” on items like chemicals poured into a sink) offer to log a finding with its legal basis.</p>`;
-  v.querySelectorAll('.item').forEach(el => {
-    const k = el.dataset.k, s = el.dataset.s, rm = el.querySelector('.rm');
-    el.querySelectorAll('[data-o]').forEach(b => b.onclick = async () => {
-      const o = b.dataset.o, cur = r[s][k] || {};
-      cur.v = cur.v === o ? undefined : o; r[s][k] = cur;
-      el.querySelectorAll('[data-o]').forEach(x => x.className = x.dataset.o === cur.v ? cur.v : '');
-      const bad = isBad(k, cur.v); if (bad) rm.hidden = false;
-      await save(r);
-      if (bad && !r.issues.some(x => x.item === k)) {
-        const it = items.find(x => x.key === k);
-        sheet(`<h2 class="sec" style="margin-top:0">Log a finding?</h2><p style="margin:0 0 4px">${esc(it.text)}</p><p class="muted" style="margin:0">Legal basis: ${esc(it.law)}</p>
-          <label class="f" for="isT">What was found</label><textarea class="t" id="isT" style="min-height:70px"></textarea>
-          <label class="f">Classification</label><div class="chips" id="isC">${CLASS.map((c, ci) => `<button class="chip ${ci === 1 ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
-          <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Not now</button><button class="btn light grow" id="isPh">Log + photo</button><button class="btn grow" id="isOk">Log</button></div>`, sh => {
-          sh.querySelectorAll('#isC .chip').forEach(c => c.onclick = () => sh.querySelectorAll('#isC .chip').forEach(x => x.classList.toggle('on', x === c)));
-          const add = async ph => {
-            const cls = sh.querySelector('#isC .chip.on')?.dataset.c || 'Minor';
-            r.issues.push({ id: uid(), item: k, text: $('isT').value.trim() || it.text, cls, law: it.law, media: it.media, action: '', reco: '', follow: '', target: '' });
-            await save(r); closeSheet(); toast('Finding logged'); if (ph) takePhoto(r.id, k);
-          };
-          $('isOk').onclick = () => add(false); $('isPh').onclick = () => add(true);
-        });
-      }
-    });
-    rm.addEventListener('change', async () => { const cur = r[s][k] || {}; cur.r = rm.value; r[s][k] = cur; await save(r); });
+  if (!TYPES[r.type]) { v.innerHTML = '<div class="empty">Pick the type of area first.</div>'; return typeSheet(r.name, '', async (t, k) => { r.type = t; if (k) r.nRooms = k; await save(r); closeSheet(); render(); }); }
+  const photos = await byIndex('photos', 'room', r.id), have = id => photos.filter(p => p.item === id).length, need = new Set(needPhotos(r, photos));
+  const items = itemsOf(r), a0 = answered(r);
+  v.innerHTML = `<div class="card"><div class="row"><b class="grow">${esc(typeName(r))} checklist</b><span class="pill">${a0.done}/${a0.total}</span></div>
+    <p class="muted" style="margin:4px 0 0">Pick what you see. The app rates each answer with the severity matrix. 📷 marks items that need a photo.</p></div>
+    ${items.map((it, i) => { const a = r.ans[it.id] || {}, res = resultOf(it, a);
+      return `<div class="card item2 ${res && res !== 'ok' && res !== 'na' ? 'res-' + res : ''}" data-id="${it.id}">
+      <div class="row"><b class="grow"><span class="n">${i + 1}</span>${esc(it.q)}</b>${res ? `<span class="pill sev-${res}">${res === 'ok' ? 'Compliant' : res === 'na' ? 'N/A' : SEV[res].name}</span>` : ''}</div>
+      <p class="look">${esc(it.look)}</p><span class="law">${esc(it.law)}</span>
+      <div class="opts">${it.opts.map((o, k) => `<button class="opt ${a.o === k ? 'on r-' + o[1] : ''}" data-k="${k}">${esc(o[0])}</button>`).join('')}<button class="opt ${a.o === -1 ? 'on r-na' : ''}" data-k="-1">Not applicable</button></div>
+      ${it.count ? `<label class="f">${esc(it.count)}</label><input class="t cnt" type="number" min="0" inputmode="numeric" value="${esc(a.count ?? '')}">` : ''}
+      <div class="row" style="margin-top:8px"><button class="btn ${need.has(it.id) ? '' : 'light'} cam" style="min-height:40px">📷 Photo${have(it.id) ? ` (${have(it.id)})` : need.has(it.id) ? ' needed' : ''}</button>
+        <label class="chk" style="margin:0"><input type="checkbox" class="harm" ${a.harm ? 'checked' : ''}> Harm or active release seen</label></div>
+      <input class="t note" placeholder="Notes (what exactly, where, how many)" value="${esc(a.note || '')}" style="margin-top:8px"></div>`; }).join('')}`;
+  v.querySelectorAll('.item2').forEach(el => {
+    const id = el.dataset.id;
+    const cur = () => (r.ans[id] = r.ans[id] || {});
+    el.querySelectorAll('.opt').forEach(b => b.onclick = async () => { const k = +b.dataset.k, c = cur(); c.o = c.o === k ? null : k; await save(r); const y = window.scrollY; await render(); window.scrollTo(0, y); });
+    el.querySelector('.cnt')?.addEventListener('change', async e => { cur().count = e.target.value; await save(r); });
+    el.querySelector('.note').addEventListener('change', async e => { cur().note = e.target.value; await save(r); });
+    el.querySelector('.harm').addEventListener('change', async e => { cur().harm = e.target.checked; await save(r); const y = window.scrollY; await render(); window.scrollTo(0, y); });
+    el.querySelector('.cam').onclick = () => takePhoto(r.id, id);
   });
 }
 
@@ -532,15 +762,16 @@ async function onCapture(file) {
   const r = normRoom(await get('rooms', ctx.roomId)); const fix = await freshFix();
   r.photoSeq = (r.photoSeq || 0) + 1; const no = r.photoSeq; await save(r);
   const out = await stampPhoto(file, r, no, when, fix);
+  const it = ctx.item ? itemsOf(r).find(i => i.id === ctx.item) : null, res = it ? resultOf(it, r.ans?.[it.id]) : '';
   const p = { id: 'p' + uid(), roomId: r.id, no, blob: out.blob, thumb: out.thumb, w: out.w, h: out.h, ts: stamp(when), lat: fix?.lat ?? null, lon: fix?.lon ?? null, acc: fix?.acc ?? null,
-    caption: '', facing: '', finding: ctx.item ? 'Finding' : 'OK', item: ctx.item || '' };
+    caption: it ? it.q : '', facing: '', finding: res && res !== 'ok' && res !== 'na' ? 'Finding' : 'OK', item: ctx.item || '' };
   await put('photos', p);
-  S.tab = 'photos'; await render(); photoSheet(p.id, r, true);
+  if (!ctx.item) S.tab = 'photos'; await render(); photoSheet(p.id, r, true);
 }
 async function photoSheet(id, r, isNew) {
   const p = await get('photos', id); const url = URL.createObjectURL(p.blob);
   sheet(`<img class="big" src="${url}" alt="Photo P-${pad(p.no)}">
-    <div class="row" style="margin-top:10px"><span class="pill">P-${pad(p.no)}</span><span class="muted">${esc(p.ts)}</span></div>
+    <div class="row" style="margin-top:10px"><span class="pill">P-${pad(p.no)}</span><span class="muted">${esc(p.ts)}</span>${p.item ? `<span class="muted">· ${esc(itemsOf(r).find(i => i.id === p.item)?.q || '')}</span>` : ''}</div>
     <p class="muted" style="margin:6px 0 0">${esc(latTxt(p.lat, p.lon, p.acc))}${p.lat != null ? ` · <a href="https://maps.google.com/?q=${p.lat},${p.lon}" target="_blank" rel="noopener">map</a>` : ''}</p>
     <label class="f" for="pc">What the photo shows</label><input class="t" id="pc" value="${esc(p.caption)}">
     <label class="f" for="pf">Location / direction facing</label><input class="t" id="pf" value="${esc(p.facing)}" placeholder="e.g., north wall, sink area">
@@ -557,26 +788,32 @@ const photoName = (r, p) => `${slug(r.name)}_${p.ts.slice(0, 10)}_P-${pad(p.no)}
 
 // ---------- findings
 async function tabIssues(v, r) {
-  const items = itemsFor(r);
-  v.innerHTML = `${r.issues.map((s, i) => `<div class="card issue ${s.cls === 'Major' ? 'major' : s.cls === 'Observation' ? 'obs' : ''}" data-i="${i}">
-      <div class="row"><b class="grow">Finding ${i + 1}</b>${s.item ? `<span class="pill">Item ${esc(items.find(x => x.key === s.item)?.n ?? '')}</span>` : ''}</div>
-      <label class="f">Finding</label><textarea class="t" data-f="text" style="min-height:64px">${esc(s.text)}</textarea>
-      <label class="f">Classification</label><div class="chips" data-cls>${CLASS.map(c => `<button class="chip ${s.cls === c ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
+  const auto = autoFindings(r).filter(f => f.auto);
+  const due = f => { const d = SEV[f.sev].due; return d === 1 ? 'Immediately (within 24 hours)' : d ? `Within ${d} days` : 'Next inspection'; };
+  v.innerHTML = `<div class="card"><b>Findings from the checklist</b><p class="muted" style="margin:4px 0 0">Rated automatically by the severity matrix. Edit the action and follow-up as needed.</p></div>
+    ${auto.map(f => `<div class="card issue sv-${f.sev}" data-fx="${f.key}"><div class="row"><span class="pill sev-${f.sev}">${SEV[f.sev].name}</span><span class="muted grow">Item ${f.n} · ${esc(due(f))}</span></div>
+      <p style="margin:8px 0 2px">${esc(f.text)}</p><span class="law">${esc(f.law)}</span>
+      <label class="f">Recommended corrective action</label><input class="t" data-f="reco" value="${esc(f.reco)}">
+      <label class="f">Immediate action taken</label><input class="t" data-f="action" value="${esc(f.action)}">
+      <label class="f">Follow-up (FORM 12 / 13 / 23 No.)</label><input class="t" data-f="follow" value="${esc(f.follow)}"></div>`).join('') || '<div class="empty">No findings from the checklist yet.</div>'}
+    <h2 class="sec">Other findings (not in the checklist)</h2>
+    ${r.issues.map((s, i) => `<div class="card issue" data-i="${i}">
+      <label class="f" style="margin-top:0">Finding</label><textarea class="t" data-f="text" style="min-height:64px">${esc(s.text)}</textarea>
+      <label class="f">Level (use the matrix in Data → Severity matrix)</label><div class="chips" data-cls>${CLASS.map(c => `<button class="chip ${s.cls === c ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
       <label class="f">Legal basis</label><input class="t" data-f="law" value="${esc(s.law || '')}">
-      <label class="f">Immediate action taken</label><input class="t" data-f="action" value="${esc(s.action)}">
       <label class="f">Recommended corrective action</label><input class="t" data-f="reco" value="${esc(s.reco || '')}">
-      <label class="f">Follow-up (FORM 12 / 13 / 23 No.)</label><input class="t" data-f="follow" value="${esc(s.follow)}">
-      <label class="f">Target date</label><input class="t" data-f="target" type="date" value="${esc(s.target)}">
-      <button class="btn light" style="margin-top:10px" data-del>Remove</button></div>`).join('') || '<div class="empty">No findings logged yet.</div>'}
-    <button class="btn block" id="addIs">+ Add finding</button>
-    <p class="muted">Observation: noted for the baseline, no action needed yet. Minor: correctable by the unit (FORM 12 may be issued). Major: possible violation of the law cited, or a risk of harm to people or the environment (FORM 12 / 13; FORM 23 if harm occurred).</p>`;
+      <label class="f">Immediate action taken</label><input class="t" data-f="action" value="${esc(s.action || '')}">
+      <label class="f">Follow-up (FORM 12 / 13 / 23 No.)</label><input class="t" data-f="follow" value="${esc(s.follow || '')}">
+      <button class="btn light" style="margin-top:10px" data-del>Remove</button></div>`).join('')}
+    <button class="btn block" id="addIs">+ Add another finding</button>`;
+  v.querySelectorAll('[data-fx]').forEach(c => { const k = c.dataset.fx; c.querySelectorAll('[data-f]').forEach(f => f.addEventListener('change', async () => { r.fx[k] = r.fx[k] || {}; r.fx[k][f.dataset.f] = f.value; await save(r); })); });
   v.querySelectorAll('[data-i]').forEach(c => {
     const s = r.issues[+c.dataset.i];
     c.querySelectorAll('[data-f]').forEach(f => f.addEventListener('change', async () => { s[f.dataset.f] = f.value; await save(r); }));
-    c.querySelectorAll('[data-cls] .chip').forEach(b => b.onclick = async () => { s.cls = b.dataset.c; await save(r); render(); });
+    c.querySelectorAll('[data-cls] .chip').forEach(b => b.onclick = async () => { s.cls = b.dataset.c; s.sev = { Observation: 'O', Minor: 'm', Major: 'M', Critical: 'C' }[s.cls]; await save(r); render(); });
     c.querySelector('[data-del]').onclick = () => confirmSheet('Remove this finding?', async () => { r.issues.splice(+c.dataset.i, 1); await save(r); render(); });
   });
-  $('addIs').onclick = async () => { r.issues.push({ id: uid(), item: '', text: '', cls: 'Minor', law: '', media: '', action: '', reco: '', follow: '', target: '' }); await save(r); render(); };
+  $('addIs').onclick = async () => { r.issues.push({ id: uid(), item: '', text: '', cls: 'Minor', sev: 'm', law: '', action: '', reco: '', follow: '' }); await save(r); render(); };
 }
 
 // ---------- data screen
@@ -586,6 +823,8 @@ async function renderData(v) {
   const bytes = photos.reduce((s, p) => s + (p.blob?.size || 0), 0);
   let est = ''; try { const e = await navigator.storage?.estimate?.(); if (e) est = `${(e.usage / 1048576).toFixed(0)} MB used of ${(e.quota / 1073741824).toFixed(1)} GB available`; } catch { }
   v.innerHTML = `<div class="card"><div class="kv"><span>Rooms</span><span>${rooms.length}</span><span>Photos</span><span>${photos.length} (${(bytes / 1048576).toFixed(1)} MB)</span></div><p class="muted">${esc(est)}</p></div>
+    <h2 class="sec">Severity matrix</h2>
+    <div class="card">${MATRIX.map(([l, d, t]) => `<p style="margin:0 0 10px"><span class="pill ${l === 'Critical' || l === 'Major' ? 'red' : l === 'Minor' ? 'amber' : ''}">${l}</span> ${esc(d)}${t ? ` <b>${esc(t)}</b>` : ''}</p>`).join('')}</div>
     <h2 class="sec">Summary of findings (all areas)</h2>
     <div class="row"><button class="btn grow" id="sumP">PDF</button><button class="btn ghost grow" id="sumD">Word (DOCX)</button></div>
     <h2 class="sec">Backup</h2>
@@ -753,37 +992,33 @@ async function visitModel(visitId) {
   B.push({ t: 'table', widths: [1.3, 6], head: ['Reference', 'Coverage'], rows: LAWS.map(([a, b]) => [C(a, { b: true }), b]) });
 
   // III summary
-  const cls = c => rooms.reduce((n, r) => n + r.issues.filter(s => (s.cls || 'Minor') === c).length, 0);
+  const sc = k => rooms.reduce((n, r) => n + autoFindings(r).filter(f => f.sev === k).length, 0);
   const rating = m.rating || autoRating(rooms);
+  const insDate = m.date || ymd(new Date());
+  const dueTxt = k => { const d = SEV[k].due; if (d === 1) return 'Immediately'; if (!d) return 'Next inspection'; const [y, mo, da] = insDate.split('-').map(Number); return fmtDate(ymd(new Date(y, mo - 1, da + d))); };
   B.push({ t: 'h', text: 'III. SUMMARY OF FINDINGS' });
-  B.push({ t: 'kv', rows: [['Overall rating', rating], ['Findings', `${cls('Major')} major  ·  ${cls('Minor')} minor  ·  ${cls('Observation')} observation(s)`],
+  B.push({ t: 'kv', rows: [['Overall rating', rating], ['Findings', `${sc('C')} critical  ·  ${sc('M')} major  ·  ${sc('m')} minor  ·  ${sc('O')} observation(s)`],
     ['Inventories', `${rooms.reduce((n, r) => n + r.hw.length, 0)} hazardous waste / chemical entries  ·  ${rooms.reduce((n, r) => n + r.wq.length, 0)} drains or outfalls  ·  ${rooms.reduce((n, r) => n + r.air.length, 0)} air / noise sources`],
     ['Photos', `${allPh.filter(p => rooms.some(r => r.id === p.roomId)).length} geotagged photos`]] });
-  const mrows = Object.entries(MEDIA).map(([k, label]) => {
-    let chk = 0, ok = 0, bad = 0;
-    rooms.forEach(r => itemsFor(r).filter(i => i.media === k).forEach(i => { const v = (r[i.sheet][i.key] || {}).v; if (!v || v === 'NA') return; chk++; isBad(i.key, v) ? bad++ : ok++; }));
-    const f = rooms.reduce((n, r) => n + r.issues.filter(s => (s.media || itemsFor(r).find(i => i.key === s.item)?.media) === k).length, 0);
-    return [label, String(chk), String(ok), C(String(bad), { b: bad > 0, red: bad > 0 }), String(f)];
-  });
-  B.push({ t: 'table', widths: [3.4, 1, 1.1, 1.2, 1], head: ['Environmental media', 'Items checked', 'Conforming', 'Not conforming', 'Findings'], rows: mrows });
+  B.push({ t: 'table', widths: [2.6, 1.8, 0.9, 1, 0.7, 0.7, 0.7, 0.8], head: ['Room / area', 'Type', 'Items checked', 'Compliant', 'Obs.', 'Minor', 'Major', 'Critical'],
+    rows: rooms.map(r => { const its = itemsOf(r), res = its.map(it => resultOf(it, r.ans[it.id])), f = autoFindings(r), n = k => f.filter(x => x.sev === k).length;
+      return [r.name, typeName(r), String(res.filter(x => x && x !== 'na').length), String(res.filter(x => x === 'ok').length), String(n('O')), String(n('m')), C(String(n('M')), { b: n('M') > 0, red: n('M') > 0 }), C(String(n('C')), { b: n('C') > 0, red: n('C') > 0 })]; }) });
+  B.push({ t: 'p', i: true, size: 8, text: 'Findings are rated with the PCO severity matrix (Annex A): Critical – act immediately; Major – correct within 7 days; Minor – within 30 days; Observation – for the baseline.' });
 
   // IV details per room
   B.push({ t: 'h', text: 'IV. DETAILED FINDINGS BY ROOM' });
   rooms.forEach((r, ri) => {
     const nPh = allPh.filter(p => p.roomId === r.id).length;
     B.push({ t: 'sub', text: `IV.${ri + 1}  ${r.name}` });
-    const bins = BINS.map(([k, l]) => r.bins[k] ? `${l.split(' (')[0]}: ${r.bins[k]}` : '').filter(Boolean).join(' · ');
-    B.push({ t: 'kv', rows: [['In-charge', r.info.incharge || '—'], ['Checklist sections', r.sec.length ? r.sec.map(k => SECTIONS[k].slice(3)).join(', ') : 'General condition only'],
-      ['Waste bins observed', bins || '—'], ['Photos', String(nPh)]] });
+    B.push({ t: 'kv', rows: [['Type of area', typeName(r)], ['In-charge', r.info.incharge || '—'], ['Photos', String(nPh)]] });
     B.push({ t: 'p', text: `**Baseline condition.** ${r.baseline || 'Not described.'}` });
     if (r.sketch) B.push({ t: 'p', text: `**Layout notes.** ${r.sketch}` });
-    const rows = []; let g = '';
-    itemsFor(r).forEach(i => {
-      if (i.group !== g) { rows.push([C('', { fill: 1 }), C(i.group, { b: true, fill: 1 }), C('', { fill: 1 }), C('', { fill: 1 }), C('', { fill: 1 })]); g = i.group; }
-      const a = r[i.sheet][i.key] || {}, bad = isBad(i.key, a.v);
-      rows.push([String(i.n), i.text, i.law, C(ansTxt(a.v), { b: true, red: bad }), a.r || '']);
-    });
-    B.push({ t: 'table', widths: [0.45, 3.6, 1.9, 0.75, 1.9], head: ['No.', 'Item checked', 'Legal basis', 'Result', 'Remarks / photo no.'], rows });
+    const ph = allPh.filter(p => p.roomId === r.id);
+    B.push({ t: 'table', widths: [0.4, 2.2, 2.9, 1.5, 1], head: ['No.', 'Item checked', 'What was found', 'Legal basis', 'Result'],
+      rows: itemsOf(r).map((it, i) => { const a = r.ans[it.id] || {}, res = resultOf(it, a), pn = ph.filter(p => p.item === it.id).map(p => 'P-' + pad(p.no)).join(', ');
+        const found = a.o == null ? 'Not checked' : a.o === -1 ? 'Not applicable' : [it.opts[a.o][0], a.count ? `${it.count}: ${a.count}` : '', a.harm ? 'harm or active release seen' : '', a.note, pn ? `photo ${pn}` : ''].filter(Boolean).join('; ');
+        const lab = !res ? '—' : res === 'ok' ? 'Compliant' : res === 'na' ? 'N/A' : SEV[res].name;
+        return [String(i + 1), it.q, found, it.law, C(lab, { b: res && res !== 'ok' && res !== 'na', red: res === 'M' || res === 'C' })]; }) });
     if (r.hw.length) B.push({ t: 'table', caption: 'Hazardous waste and chemical inventory (RA 6969; DAO 2013-22)', widths: [0.4, 2.4, 0.8, 1, 1.1, 1, 0.75, 1.6],
       head: ['No.', 'Waste / chemical', 'Code', 'PCL / CCO', 'Quantity', 'Container', 'Labeled', 'Storage / age / remarks'],
       rows: r.hw.map((e, i) => [String(i + 1), e.waste, e.code, e.flag, e.qty, e.container, C(e.label, { red: e.label === 'No', b: e.label === 'No' }), [e.storage, e.since, e.remarks].filter(Boolean).join('; ')]) });
@@ -799,11 +1034,11 @@ async function visitModel(visitId) {
 
   // V findings
   B.push({ t: 'h', text: 'V. FINDINGS AND RECOMMENDED ACTIONS' });
-  const fr = []; let fi = 0;
-  rooms.forEach(r => r.issues.forEach(s => { fi++; fr.push([String(fi), r.name, s.text, C(s.cls || 'Minor', { b: true, red: s.cls === 'Major' }), s.law || '', s.action || '', [s.reco, s.follow].filter(Boolean).join('; '), s.target ? fmtDate(s.target) : '']); }));
-  if (fr.length) B.push({ t: 'table', widths: [0.4, 1.2, 2.2, 0.9, 1.3, 1.3, 1.6, 0.9], head: ['No.', 'Room', 'Finding', 'Class', 'Legal basis', 'Immediate action', 'Recommended action / follow-up', 'Target'], rows: fr });
+  const allF = []; rooms.forEach(r => autoFindings(r).forEach(f => allF.push({ r, f })));
+  allF.sort((a, b) => SEV_ORDER.indexOf(b.f.sev) - SEV_ORDER.indexOf(a.f.sev));
+  if (allF.length) B.push({ t: 'table', widths: [0.4, 1.2, 2.3, 1.1, 1.3, 1.8, 1.1, 0.9], head: ['No.', 'Room', 'Finding', 'Level', 'Legal basis', 'Recommended action', 'Action taken / follow-up', 'Target'],
+    rows: allF.map(({ r, f }, i) => [String(i + 1), r.name, f.text, C(SEV[f.sev].name, { b: true, red: f.sev === 'M' || f.sev === 'C' }), f.law || '', f.reco || '', [f.action, f.follow].filter(Boolean).join('; '), dueTxt(f.sev)]) });
   else B.push({ t: 'p', text: 'No findings were recorded.' });
-  B.push({ t: 'p', i: true, size: 8, text: 'Observation: noted for the baseline. Minor: correctable by the unit; FORM 12 may be issued. Major: possible violation of the law cited or risk of harm; FORM 12 or 13, and FORM 23 if harm occurred.' });
   B.push({ t: 'h', text: 'VI. RECOMMENDATIONS' });
   B.push({ t: 'p', text: m.recs || '—' });
 
@@ -813,7 +1048,7 @@ async function visitModel(visitId) {
   B.push({ t: 'h', text: 'VII. PHOTO DOCUMENTATION' });
   if (photos.length) {
     B.push({ t: 'table', widths: [0.7, 1.6, 1.3, 2.4, 2.2, 0.8], head: ['Photo', 'Room', 'Date / time', 'What the photo shows', 'GPS (latitude, longitude, accuracy)', 'Finding'],
-      rows: photos.map(({ r, p }) => [`P-${pad(p.no)}`, r.name, p.ts, [p.caption, p.facing].filter(Boolean).join(' – '), latTxt(p.lat, p.lon, p.acc), C(p.finding === 'Issue' ? 'Finding' : p.finding, { red: p.finding !== 'OK' })]) });
+      rows: photos.map(({ r, p }) => [`P-${pad(p.no)}`, r.name, p.ts, [p.caption || itemsOf(r).find(i => i.id === p.item)?.q, p.facing].filter(Boolean).join(' – '), latTxt(p.lat, p.lon, p.acc), C(p.finding === 'Issue' ? 'Finding' : p.finding, { red: p.finding !== 'OK' })]) });
     const items = [];
     for (const { r, p } of photos) items.push({ bytes: new Uint8Array(await p.blob.arrayBuffer()), w: p.w, h: p.h, cap: `${r.name} · P-${pad(p.no)}${p.caption ? ' – ' + p.caption : ''}`, meta: `${p.ts} · ${latTxt(p.lat, p.lon, p.acc)}` });
     B.push({ t: 'photos', items });
@@ -827,6 +1062,8 @@ async function visitModel(visitId) {
   sig.push({ label: 'Noted by:', name: (m.headName || '').toUpperCase(), pos: m.headPos || 'Head of Office' });
   sig.push({ label: 'Approved by:', name: CD[0], pos: CD[1] });
   B.push({ t: 'sigs', items: sig });
+  B.push({ t: 'h', text: 'ANNEX A. SEVERITY MATRIX USED IN THIS REPORT' });
+  B.push({ t: 'table', widths: [1.1, 5, 1.3], head: ['Level', 'When it applies', 'Correct within'], rows: MATRIX.map(([a, b, c]) => [C(a, { b: true }), b, c]) });
   return { title: `Baseline Environmental Inspection Report – ${x.title}`, no, file: `${no}_${slug(x.title)}`, blocks: B };
 }
 async function summaryModel() {
@@ -836,15 +1073,15 @@ async function summaryModel() {
   const rows = [];
   for (const [i, v] of visits.entries()) {
     const rs = rooms.filter(r => r.visitId === v.id), m = metas.find(y => y.id === v.id) || {};
-    const n = c => rs.reduce((k, r) => k + r.issues.filter(s => (s.cls || 'Minor') === c).length, 0);
+    const n = c => rs.reduce((k, r) => k + autoFindings(r).filter(f => f.cls === c).length, 0);
     rows.push([`PCO-BIR-2027-${pad(i + 1)}`, v.title, fmtDate(m.date || v.date), String(rs.length), rs.length ? (m.rating || autoRating(rs)) : 'Not yet inspected',
-      C(String(n('Major')), { red: n('Major') > 0, b: n('Major') > 0 }), String(n('Minor')), String(n('Observation')), String(photos.filter(p => rs.some(r => r.id === p.roomId)).length)]);
+      C(String(n('Critical')), { red: n('Critical') > 0, b: n('Critical') > 0 }), C(String(n('Major')), { red: n('Major') > 0, b: n('Major') > 0 }), String(n('Minor')), String(n('Observation')), String(photos.filter(p => rs.some(r => r.id === p.roomId)).length)]);
   }
-  B.push({ t: 'table', widths: [1.3, 2.6, 1.2, 0.6, 1.2, 0.6, 0.6, 0.6, 0.6], head: ['Report No.', 'Area', 'Date', 'Rooms', 'Rating', 'Major', 'Minor', 'Obs.', 'Photos'], rows });
+  B.push({ t: 'table', widths: [1.3, 2.5, 1.2, 0.6, 1.2, 0.6, 0.6, 0.6, 0.6, 0.6], head: ['Report No.', 'Area', 'Date', 'Rooms', 'Rating', 'Crit.', 'Major', 'Minor', 'Obs.', 'Photos'], rows });
   B.push({ t: 'h', text: 'II. ALL FINDINGS' });
   const fr = []; let k = 0;
-  for (const v of visits) for (const r of rooms.filter(r => r.visitId === v.id).sort((a, b) => a.created - b.created)) for (const s of r.issues)
-    fr.push([String(++k), `${shortName(v.title)} – ${r.name}`, s.text, C(s.cls || 'Minor', { b: true, red: s.cls === 'Major' }), s.law || '', [s.reco, s.follow].filter(Boolean).join('; '), s.target ? fmtDate(s.target) : '']);
+  for (const v of visits) for (const r of rooms.filter(r => r.visitId === v.id).sort((a, b) => a.created - b.created)) for (const f of autoFindings(r))
+    fr.push([String(++k), `${shortName(v.title)} – ${r.name}`, f.text, C(SEV[f.sev].name, { b: true, red: f.sev === 'M' || f.sev === 'C' }), f.law || '', [f.reco, f.follow].filter(Boolean).join('; '), SEV[f.sev].due === 1 ? 'Immediately' : SEV[f.sev].due ? `${SEV[f.sev].due} days` : 'Next inspection']);
   if (fr.length) B.push({ t: 'table', widths: [0.4, 1.8, 2.6, 0.9, 1.4, 2, 1], head: ['No.', 'Area / room', 'Finding', 'Class', 'Legal basis', 'Recommended action / follow-up', 'Target'], rows: fr });
   else B.push({ t: 'p', text: 'No findings recorded yet.' });
   B.push({ t: 'h', text: 'III. SIGNATURES' });
@@ -945,7 +1182,7 @@ async function renderPDF(M) {
       }
       if (col) y -= bh + 30;
     } else if (b.t === 'sigs') {
-      const half = CW / 2;
+      const half = CW / 2; need(Math.min(600, Math.ceil(b.items.length / 2) * 98 + 10));
       for (let i = 0; i < b.items.length; i += 2) {
         need(92);
         b.items.slice(i, i + 2).forEach((s, j) => {
