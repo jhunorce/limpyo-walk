@@ -84,7 +84,7 @@ const VISITS = [
   { id: 'v10', date: '2027-01-07', time: '1:00 – 3:30 PM', title: 'College of Arts and Sciences laboratories', head: 'Dr. Lanny Merryl N. Gallarde, Dean, College of Arts and Sciences', sec: ['lab'], rooms: ['Chemistry Laboratory', 'Biology Laboratory', 'Physics Laboratory', 'Stockroom'] },
   { id: 'v11', date: '2027-01-07', time: '3:30 – 5:00 PM', title: 'BSHM laboratories (kitchens, bar, housekeeping)', head: 'Dr. Ronald M. Dela Cruz, Chairperson, BS Hospitality Management', sec: ['lab', 'canteen'], rooms: ['Kitchen laboratory', 'Bar', 'Housekeeping laboratory'] },
   { id: 'v12', date: '2027-01-11', time: '8:00 AM – 12:00 NN', title: 'College of Agriculture laboratories, farm, and agricultural chemical storage', head: 'Dr. Melanie L. Tecson, Dean, College of Agriculture', sec: ['lab', 'waste'], rooms: ['Laboratory', 'Agricultural chemical storage', 'Farm area', 'Livestock area'] },
-  { id: 'v13', date: '2027-01-11', time: '1:00 – 5:00 PM', title: 'College of Engineering laboratories and shops', head: 'Engr. Alden Q. Gabuya Jr., Dean, College of Engineering', sec: ['lab'], rooms: ['Construction Materials Testing Laboratory', 'Geotechnical Laboratory', 'Hydraulics Laboratory', 'Surveying Laboratory', 'Shop', 'Stockroom'] },
+  { id: 'v13', date: '2027-01-11', time: '1:00 – 5:00 PM', title: 'College of Engineering laboratories and shops', head: 'Engr. Alden Q. Gabuya Jr., Dean, College of Engineering', sec: ['lab'], rooms: ['Construction Materials Testing Laboratory', 'Geotechnical Laboratory', 'Hydraulics Laboratory', 'Surveying Laboratory'] },
   { id: 'v14', date: '2027-01-12', time: '8:00 – 10:30 AM', title: 'College of Education laboratories and shops', head: 'Dr. Adelliosa G. Menchavez, Dean, College of Education', sec: ['lab'], rooms: ['Laboratory', 'Shop', 'Stockroom'] }
 ];
 const DAYS = [['2027-01-06', 'Jan 6'], ['2027-01-07', 'Jan 7'], ['2027-01-11', 'Jan 11'], ['2027-01-12', 'Jan 12'], ['other', 'Other areas']];
@@ -308,6 +308,9 @@ async function renderVisit(v) {
   const rooms = (await byIndex('rooms', 'visit', x.id)).map(normRoom).sort((a, b) => a.created - b.created);
   const photos = await all('photos');
   const auto = autoRating(rooms);
+  const list = Array.isArray(m.roomList) ? m.roomList : [...(x.rooms || [])];
+  const covered = list.filter(n => rooms.some(z => (z.listName || z.name) === n)).length;
+  const extra = rooms.filter(z => !list.includes(z.listName || z.name));
   v.innerHTML = `
     <div class="card">
       <div class="row"><b class="grow">Inspection details</b>${m.timeOut ? '<span class="pill ok">Inspected</span>' : ''}</div>
@@ -319,15 +322,17 @@ async function renderVisit(v) {
       <label class="f" for="mInc">Laboratory / shop in-charge (signs “Conforme”; one name per line)</label><textarea class="t" id="mInc" style="min-height:64px">${esc(m.incharge)}</textarea>
       <label class="f" for="mPres">Other persons present</label><input class="t" id="mPres" value="${esc(m.present)}">
     </div>
-    <h2 class="sec">Rooms and areas inspected</h2>
-    ${rooms.map(r => {
+    <div class="row" style="margin-top:16px"><h2 class="sec grow" style="margin:0">Laboratories, shops, and rooms</h2><span class="pill">${covered}/${list.length} inspected</span></div>
+    <p class="muted" style="margin:4px 0 10px">Tap a room to inspect it. Edit the list to match the actual labs and shops of this unit.</p>
+    ${list.map((name, i) => {
+      const r = rooms.find(z => (z.listName || z.name) === name);
+      if (!r) return `<button class="visit pend" data-new="${i}"><b>${esc(name)}</b><span class="muted">Not yet inspected · tap to start</span></button>`;
       const n = photos.filter(p => p.roomId === r.id).length, iss = r.issues.length, a = answered(r);
       return `<button class="visit" data-r="${r.id}"><b>${esc(r.name)}</b><span class="muted">${a.done}/${a.total} checked · ${n} photo${n === 1 ? '' : 's'} · ${r.hw.length} HW · ${r.wq.length} drains · ${r.air.length} air</span>
-      <div class="row" style="margin-top:8px">${r.status === 'done' ? '<span class="pill ok">Done</span>' : '<span class="pill amber">Open</span>'}${iss ? `<span class="pill red">${iss} finding${iss > 1 ? 's' : ''}</span>` : ''}</div></button>`;
-    }).join('') || '<div class="empty">No room recorded yet. Add the first room below.</div>'}
-    <div class="card"><label class="f" style="margin-top:0" for="rn">Add a room or area</label>
-      <div class="chips" style="margin-bottom:10px">${(x.rooms || []).map(n => `<button class="chip" data-sug="${esc(n)}">${esc(n)}</button>`).join('')}</div>
-      <div class="row"><input class="t grow" id="rn" placeholder="Room name"><button class="btn" id="addRoom">Add</button></div></div>
+      <div class="row" style="margin-top:8px">${r.status === 'done' ? '<span class="pill ok">Done</span>' : '<span class="pill amber">In progress</span>'}${iss ? `<span class="pill red">${iss} finding${iss > 1 ? 's' : ''}</span>` : ''}</div></button>`;
+    }).join('') || '<div class="empty">The list is empty. Add the labs and shops below.</div>'}
+    ${extra.map(r => `<button class="visit" data-r="${r.id}"><b>${esc(r.name)}</b><span class="muted">Not in the list · ${r.issues.length} finding(s)</span></button>`).join('')}
+    <div class="row" style="margin-bottom:12px"><button class="btn ghost grow" id="editList">Edit list (${list.length})</button><button class="btn light grow" id="addOne">+ Add a room</button></div>
     <div class="card">
       <label class="f" style="margin-top:0">Overall rating</label>
       <div class="chips" id="rate">${['Compliant', 'Minor findings', 'Non-compliant'].map(o => `<button class="chip ${(m.rating || auto) === o ? 'on' : ''}" data-o="${o}">${o}</button>`).join('')}</div>
@@ -345,14 +350,27 @@ async function renderVisit(v) {
   [['mDate', 'date'], ['mIn', 'timeIn'], ['mOut', 'timeOut'], ['mHead', 'headName'], ['mHeadP', 'headPos'], ['mInc', 'incharge'], ['mPres', 'present'], ['mRecs', 'recs'], ['mPur', 'purpose']].forEach(([i, k]) => bind(i, k));
   $('rate').querySelectorAll('.chip').forEach(c => c.onclick = async () => { m.rating = m.rating === c.dataset.o ? '' : c.dataset.o; await saveM(); render(); });
   v.querySelectorAll('[data-r]').forEach(b => b.onclick = () => go('room', { room: b.dataset.r, tab: 'details' }));
-  v.querySelectorAll('[data-sug]').forEach(b => b.onclick = () => { $('rn').value = b.dataset.sug; $('rn').focus(); });
-  $('addRoom').onclick = async () => {
-    const name = $('rn').value.trim(); if (!name) return toast('Enter the room name');
+  const startRoom = async (name, listName) => {
     const now = new Date();
     if (!m.timeIn) { m.timeIn = `${pad(now.getHours())}:${pad(now.getMinutes())}`; if (!m.date) m.date = ymd(now); await saveM(); }
-    const r = normRoom({ id: 'r' + uid(), visitId: x.id, visitTitle: x.title, visitShort: shortName(x.title), name, sec: [...(x.sec || [])], info: {}, baseline: '', sketch: '', status: 'open', photoSeq: 0, created: Date.now(), started: stamp(now) });
+    const r = normRoom({ id: 'r' + uid(), visitId: x.id, visitTitle: x.title, visitShort: shortName(x.title), name, listName, sec: [...(x.sec || [])], info: {}, baseline: '', sketch: '', status: 'open', photoSeq: 0, created: Date.now(), started: stamp(now) });
     await put('rooms', r); startGPS(); go('room', { room: r.id, tab: 'details' });
   };
+  v.querySelectorAll('[data-new]').forEach(b => b.onclick = () => startRoom(list[+b.dataset.new], list[+b.dataset.new]));
+  $('addOne').onclick = () => sheet(`<h2 class="sec" style="margin-top:0">Add a room</h2><label class="f" for="rn">Room / lab / shop name</label><input class="t" id="rn">
+    <label class="chk"><input type="checkbox" id="rnList" checked> Also add it to this unit's list</label>
+    <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Cancel</button><button class="btn grow" id="rnOk">Start inspecting</button></div>`, () => {
+    setTimeout(() => $('rn').focus(), 100);
+    $('rnOk').onclick = async () => { const n = $('rn').value.trim(); if (!n) return toast('Enter the name');
+      if ($('rnList').checked && !list.includes(n)) { m.roomList = list.concat(n); await saveM(); }
+      await startRoom(n, $('rnList').checked ? n : undefined); };
+  });
+  $('editList').onclick = () => sheet(`<h2 class="sec" style="margin-top:0">Labs, shops, and rooms of this unit</h2>
+    <p class="muted" style="margin:0">One per line, in the order you will walk them. Rooms already inspected keep their records.</p>
+    <textarea class="t" id="rl" style="min-height:260px;margin-top:10px">${esc(list.join('\n'))}</textarea>
+    <div class="row" style="margin-top:14px"><button class="btn ghost grow" data-close>Cancel</button><button class="btn grow" id="rlOk">Save list</button></div>`, () => {
+    $('rlOk').onclick = async () => { m.roomList = [...new Set($('rl').value.split('\n').map(z => z.trim()).filter(Boolean))]; await saveM(); closeSheet(); render(); };
+  });
   if ($('finish')) $('finish').onclick = async () => { const n = new Date(); m.timeOut = `${pad(n.getHours())}:${pad(n.getMinutes())}`; await saveM(); toast('Inspection finished'); render(); };
   $('rPdf').onclick = () => buildReport(x.id, 'pdf');
   $('rDocx').onclick = () => buildReport(x.id, 'docx');
@@ -709,12 +727,14 @@ async function visitModel(visitId) {
   const B = [];
   const inch = (m.incharge || '').split('\n').map(s => s.trim()).filter(Boolean);
   const inchAll = inch.length ? inch : [...new Set(rooms.map(r => r.info.incharge).filter(Boolean))];
+  const list = Array.isArray(m.roomList) ? m.roomList : [...(x.rooms || [])];
+  const notIn = list.filter(n => !rooms.some(z => (z.listName || z.name) === n));
   const weather = [...new Set(rooms.map(r => r.info.weather).filter(Boolean))].join('; ');
   B.push({ t: 'title', text: 'BASELINE ENVIRONMENTAL INSPECTION REPORT', sub: `Report No. ${no}  ·  Reference: Memo PCO-2026-003` });
   B.push({ t: 'h', text: 'I. GENERAL INFORMATION' });
   B.push({ t: 'kv', rows: [['Area / office inspected', x.title], ['Head / supervisor', [m.headName, m.headPos].filter(Boolean).join(', ')], ['Laboratory / shop in-charge', inchAll.join('; ') || '—'],
     ['Date of inspection', fmtDate(m.date) || '—'], ['Time in – time out', `${t12(m.timeIn) || '—'} – ${t12(m.timeOut) || '—'}`], ['Inspected by', `${PCO[0]}, ${PCO[1]}`],
-    ['Other persons present', m.present || '—'], ['Rooms / areas covered', rooms.map((r, i) => `${i + 1}. ${r.name}`).join('   ') || '—'], ['Weather', weather || '—']] });
+    ['Other persons present', m.present || '—'], ['Rooms / areas covered', `${rooms.length}${list.length ? ` of ${list.length} listed` : ''}: ` + (rooms.map((r, i) => `${i + 1}. ${r.name}`).join('   ') || '—')], ['Not inspected', notIn.join('; ') || 'None'], ['Weather', weather || '—']] });
   B.push({ t: 'h', text: 'II. PURPOSE AND LEGAL BASIS' });
   B.push({ t: 'p', text: m.purpose || DEFAULT_PURPOSE });
   B.push({ t: 'p', text: 'The inspection was conducted with reference to the following:' });
